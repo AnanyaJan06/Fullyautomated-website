@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { FaqAccordion } from '@/components/faq/FaqAccordion';
 
 export const metadata: Metadata = {
   title: 'Help Center & FAQs | Automobilic Auto Parts',
@@ -53,7 +54,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'How long does shipping take for engines and transmissions?',
         answer:
-          'Most in-stock engines and transmissions ship within 1–2 business days via LTL freight carrier and arrive within 3–7 business days depending on your location. You will receive a freight PRO tracking number as soon as your pallet leaves our warehouse.',
+          'Most in-stock engines and transmissions ship within 1â€“2 business days via LTL freight carrier and arrive within 3â€“7 business days depending on your location. You will receive a freight PRO tracking number as soon as your pallet leaves our warehouse.',
       },
       {
         question: 'What is the difference between Commercial and Residential delivery?',
@@ -63,7 +64,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'What should I inspect when my freight shipment arrives?',
         answer:
-          'Before signing the Bill of Lading (BOL), inspect the pallet and crate for any visible exterior damage and verify the part tag matches your invoice. If you notice any transit damage, note it clearly on the driver’s delivery receipt and contact our support team within 24 hours.',
+          'Before signing the Bill of Lading (BOL), inspect the pallet and crate for any visible exterior damage and verify the part tag matches your invoice. If you notice any transit damage, note it clearly on the driverâ€™s delivery receipt and contact our support team within 24 hours.',
       },
     ],
   },
@@ -143,154 +144,11 @@ export default function FaqPage() {
               </p>
             </div>
 
-            {/* Quick Category Jump Links */}
-            <div className="flex flex-wrap gap-2">
-              {FAQ_CATEGORIES.map((category) => (
-                <a
-                  key={category.id}
-                  href={`#${category.id}`}
-                  className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-xs font-bold text-neutral-800 transition hover:border-[#eab308] hover:bg-[#facc15] hover:text-neutral-950"
-                >
-                  {category.title}
-                </a>
-              ))}
-            </div>
           </div>
         </section>
 
         {/* FAQ Category Sections */}
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-8">
-            {FAQ_CATEGORIES.map((category, catIdx) => (
-              <section
-                key={category.id}
-                id={category.id}
-                style={{ animationDelay: `${catIdx * 60}ms` }}
-                className="animate-fade-up scroll-mt-24 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8"
-              >
-                <div className="border-b border-neutral-100 pb-4">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#806000]">
-                    {category.badge}
-                  </span>
-                  <h2 className="mt-1 text-xl font-black text-neutral-900 sm:text-2xl">
-                    {category.title}
-                  </h2>
-                  <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
-                    {category.description}
-                  </p>
-                </div>
-
-                <div className="mt-4 divide-y divide-neutral-100">
-                  {category.items.map((item, idx) => (
-                    <details
-                      key={item.question}
-                      open={catIdx === 0 && idx === 0}
-                      className="group py-4"
-                    >
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-sm font-bold text-neutral-900 transition-colors hover:text-[#8a6b00] [&::-webkit-details-marker]:hidden sm:text-base">
-                        <span>{item.question}</span>
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 transition-transform duration-200 group-open:rotate-180 group-open:bg-[#facc15] group-open:text-neutral-950">
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            className="h-3.5 w-3.5"
-                          >
-                            <path
-                              d="m4 6 4 4 4-4"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </span>
-                      </summary>
-                      <p className="mt-3 pr-8 text-xs leading-6 text-neutral-600 sm:text-sm">
-                        {item.answer}
-                      </p>
-                    </details>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-
-          {/* Right Sidebar: Direct Specialist Support Card */}
-          <aside className="lg:col-span-4">
-            <div className="sticky top-24 space-y-5">
-              <div className="rounded-2xl bg-neutral-950 p-6 text-white shadow-sm">
-                <span className="inline-block rounded bg-[#facc15] px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-neutral-950">
-                  24/7 Fitment Desk
-                </span>
-                <h3 className="mt-3 text-xl font-black">
-                  Still Have a Question About Your Vehicle?
-                </h3>
-                <p className="mt-2 text-xs leading-5 text-neutral-300">
-                  Our ASE-certified parts specialists can verify your 17-digit VIN and confirm engine or transmission compatibility in minutes.
-                </p>
-
-                <div className="mt-5 rounded-xl border border-white/10 bg-white/5 p-4">
-                  <span className="block text-[11px] text-neutral-400">
-                    Direct Parts Hotline
-                  </span>
-                  <a
-                    href="tel:+18001234567890"
-                    className="mt-0.5 block text-lg font-extrabold text-[#facc15] hover:underline"
-                  >
-                    +(800) 1234 5678 90
-                  </a>
-                  <span className="mt-1 block text-[11px] text-neutral-400">
-                    Mon – Sat: 8:00 AM – 8:00 PM EST
-                  </span>
-                </div>
-
-                <div className="mt-5 flex flex-col gap-2.5">
-                  <Link
-                    href="/contact"
-                    className="inline-flex items-center justify-center rounded-xl bg-[#facc15] px-4 py-3 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab308]"
-                  >
-                    Contact Support Team &rarr;
-                  </Link>
-                  <Link
-                    href="/parts"
-                    className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-xs font-bold text-white transition hover:bg-white/20"
-                  >
-                    Browse Auto Parts List
-                  </Link>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-                <h3 className="text-sm font-black uppercase tracking-wider text-neutral-900">
-                  Quick Catalog Links
-                </h3>
-                <ul className="mt-3 space-y-2.5 text-xs font-semibold text-neutral-600">
-                  <li>
-                    <Link href="/parts?partType=engine" className="hover:text-[#8a6b00]">
-                      &rarr; Complete Engine Assemblies
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/parts?partType=transmission" className="hover:text-[#8a6b00]">
-                      &rarr; Automatic &amp; Manual Transmissions
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/deals" className="hover:text-[#8a6b00]">
-                      &rarr; Weekly Deals &amp; Flash Savings
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/cart" className="hover:text-[#8a6b00]">
-                      &rarr; View Your Shopping Cart
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </aside>
-        </div>
+        <FaqAccordion categories={FAQ_CATEGORIES} />
       </div>
     </main>
   );

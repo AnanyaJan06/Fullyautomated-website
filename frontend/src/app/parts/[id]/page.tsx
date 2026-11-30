@@ -2,9 +2,9 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { AddToCartButton } from '@/components/home/AddToCartButton';
 import { PartImageGallery } from '@/components/home/PartImageGallery';
 import { PartInformationTabs } from '@/components/parts/PartInformationTabs';
+import { ProductPurchaseControls } from '@/components/parts/ProductPurchaseControls';
 import { ApiError } from '@/lib/api';
 import { partService } from '@/services/part.service';
 
@@ -99,7 +99,7 @@ export default async function PartDetailsPage({ params }: PartPageProps) {
                 <div className="flex justify-between gap-3 py-3"><dt className="font-semibold text-neutral-600">Vehicle</dt><dd className="text-right text-neutral-800">{fitment}</dd></div>
               </dl>
               <div className="mt-5">
-                <AddToCartButton
+                <ProductPurchaseControls
                   item={{
                     partId: part.id,
                     part: part.part,
