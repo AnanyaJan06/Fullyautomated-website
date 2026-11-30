@@ -116,11 +116,11 @@ const FAQ_CATEGORIES: FaqCategory[] = [
 export default function FaqPage() {
   return (
     <main className="min-h-[75vh] pb-16">
-      <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
-          className="mb-5 flex items-center gap-2 text-xs font-medium text-neutral-500"
+          className="mb-5 flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-500"
         >
           <Link href="/" className="transition-colors hover:text-[#8a6b00]">
             Home
@@ -130,20 +130,19 @@ export default function FaqPage() {
         </nav>
 
         {/* Hero Header */}
-        <section className="animate-fade-up rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-10">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <section className="animate-fade-up rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-10">
+          <div className="flex flex-col gap-5 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
               <span className="inline-flex items-center rounded-md bg-[#facc15] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-950">
                 Automobilic Knowledge Base
               </span>
-              <h1 className="mt-3 text-3xl font-black tracking-tight text-neutral-900 sm:text-4xl">
+              <h1 className="mt-3 text-2xl font-black tracking-tight text-neutral-900 min-[380px]:text-3xl sm:text-4xl">
                 Frequently Asked Questions
               </h1>
               <p className="mt-2 text-sm leading-6 text-neutral-600 sm:text-base">
                 Quick answers to common questions about vehicle fitment, LTL freight shipping, warranty plans, and core returns.
               </p>
             </div>
-
           </div>
         </section>
 
