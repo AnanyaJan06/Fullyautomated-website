@@ -86,6 +86,10 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
   const [year, setYear] = useState('');
+  const [query, setQuery] = useState('');
+  const [condition, setCondition] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [highlightPulse, setHighlightPulse] = useState(false);
 
   const [searchOptions, setSearchOptions] = useState<PartSearchOptions>({ makes: [], models: [], years: [] });
@@ -138,10 +142,17 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!make || !model || !year) return;
+    if (!compact && (!make || !model || !year)) return;
 
-    const params = new URLSearchParams({ make, model, year });
+    const params = new URLSearchParams();
+    if (make) params.set('make', make);
+    if (model) params.set('model', model);
+    if (year) params.set('year', year);
     if (partType) params.set('partType', partType);
+    if (query.trim()) params.set('q', query.trim());
+    if (condition) params.set('condition', condition);
+    if (minPrice) params.set('minPrice', minPrice);
+    if (maxPrice) params.set('maxPrice', maxPrice);
     router.push(`/parts?${params.toString()}`);
   }
 
@@ -150,9 +161,15 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
     setMake('');
     setModel('');
     setYear('');
+    setQuery('');
+    setCondition('');
+    setMinPrice('');
+    setMaxPrice('');
     setSearchOptions({ makes: [], models: [], years: [] });
     setOptionsError('');
   }
+
+  const hasFilters = Boolean(partType || make || model || year || query || condition || minPrice || maxPrice || optionsError);
 
   return (
     <section
@@ -162,17 +179,30 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
     >
       <form
         onSubmit={handleSubmit}
-        className={`grid grid-cols-1 gap-3 rounded-2xl border bg-white p-4 shadow-[0_20px_55px_-28px_rgba(0,0,0,0.4)] transition-all duration-300 ${compact ? '' : 'sm:p-5 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3 lg:p-6'} ${
+        className={`grid grid-cols-1 gap-3 rounded-2xl border bg-white p-4 shadow-sm transition-all duration-300 ${compact ? 'sm:p-5' : 'sm:p-5 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3 lg:p-6'} ${
           highlightPulse
             ? 'border-[#eab308] ring-4 ring-[#eab308]/20'
             : 'border-neutral-200'
         }`}
       >
         <div className={compact ? '' : 'sm:col-span-2 lg:col-span-1'}>
-          <h2 className="text-lg font-black uppercase tracking-tight text-neutral-950">Find Your Fit</h2>
-          <p className="mt-1 text-xs leading-5 text-neutral-500">Choose your vehicle to find compatible parts.</p>
+          <h2 className="text-sm font-black uppercase tracking-wider text-neutral-900">{compact ? 'Filter Parts' : 'Find Your Fit'}</h2>
         </div>
-        <SearchField label="Part Type" icon="part">
+        {compact && (
+          <div>
+            <label htmlFor="detail-filter-q" className="sr-only">Search parts by keyword</label>
+            <input
+              id="detail-filter-q"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search parts, make, or model..."
+              className="h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-xs text-neutral-800 outline-none transition placeholder:text-neutral-400 focus:border-[#eab308] focus:ring-2 focus:ring-[#eab308]/20"
+            />
+          </div>
+        )}
+
+        <SearchField label={compact ? 'Part Category' : 'Part Type'} icon="part">
           <select
             value={partType}
             onChange={(event) => {
@@ -190,7 +220,7 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
           </select>
         </SearchField>
 
-        <SearchField label="Make" icon="car">
+        <SearchField label={compact ? 'Vehicle Make' : 'Make'} icon="car">
           <select
             value={make}
             onChange={(event) => {
@@ -200,14 +230,14 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
               setSearchOptions((current) => ({ ...current, models: [], years: [] }));
             }}
             className={selectClassName}
-            required
+            required={!compact}
           >
             <option value="">Select make</option>
             {searchOptions.makes.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </SearchField>
 
-        <SearchField label="Model" icon="car">
+        <SearchField label={compact ? 'Vehicle Model' : 'Model'} icon="car">
           <select
             value={model}
             onChange={(event) => {
@@ -217,14 +247,14 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
             }}
             className={selectClassName}
             disabled={!make}
-            required
+            required={!compact}
           >
             <option value="">Select model</option>
             {searchOptions.models.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </SearchField>
 
-        <SearchField label="Year" icon="calendar">
+        <SearchField label={compact ? 'Vehicle Year' : 'Year'} icon="calendar">
           <select
             value={year}
             onChange={(event) => {
@@ -232,17 +262,63 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
             }}
             className={selectClassName}
             disabled={!model}
-            required
+            required={!compact}
           >
             <option value="">Select year</option>
             {searchOptions.years.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </SearchField>
 
+        {compact && (
+          <>
+            <label className="min-w-0 text-xs font-medium text-neutral-700">
+              Condition
+              <select
+                value={condition}
+                onChange={(event) => setCondition(event.target.value)}
+                className="mt-1.5 h-[42px] w-full rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 outline-none transition focus:border-[#eab308] focus:ring-2 focus:ring-[#eab308]/20"
+              >
+                <option value="">All Conditions</option>
+                <option value="new">New</option>
+                <option value="refurbished">Refurbished</option>
+                <option value="used">Used</option>
+              </select>
+            </label>
+
+            <fieldset>
+              <legend className="text-xs font-medium text-neutral-700">Price Range</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                <label className="sr-only" htmlFor="detail-filter-min-price">Minimum price</label>
+                <input
+                  id="detail-filter-min-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={minPrice}
+                  onChange={(event) => setMinPrice(event.target.value)}
+                  placeholder="Min $"
+                  className="h-10 min-w-0 rounded-lg border border-neutral-200 bg-white px-3 text-xs text-neutral-800 outline-none transition placeholder:text-neutral-400 focus:border-[#eab308] focus:ring-2 focus:ring-[#eab308]/20"
+                />
+                <label className="sr-only" htmlFor="detail-filter-max-price">Maximum price</label>
+                <input
+                  id="detail-filter-max-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={maxPrice}
+                  onChange={(event) => setMaxPrice(event.target.value)}
+                  placeholder="Max $"
+                  className="h-10 min-w-0 rounded-lg border border-neutral-200 bg-white px-3 text-xs text-neutral-800 outline-none transition placeholder:text-neutral-400 focus:border-[#eab308] focus:ring-2 focus:ring-[#eab308]/20"
+                />
+              </div>
+            </fieldset>
+          </>
+        )}
+
         <div className={`flex items-center gap-2 ${compact ? '' : 'sm:col-span-2 lg:col-span-1'}`}>
           <button
             type="submit"
-            className={`flex h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${compact ? '' : 'lg:flex-initial'}`}
+            className={`flex h-[44px] items-center justify-center gap-2 rounded-lg bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${compact ? 'order-last ml-auto flex-none' : 'flex-1 lg:flex-initial'}`}
           >
             <svg
                 aria-hidden="true"
@@ -256,21 +332,19 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
                 <circle cx="10.8" cy="10.8" r="6.8" />
                 <path d="m16 16 4 4" />
               </svg>
-            Go
+            {compact ? 'Apply' : 'Go'}
           </button>
 
           <button
             type="button"
             onClick={handleReset}
-            aria-hidden={!(partType || make || model || year || optionsError)}
-            tabIndex={partType || make || model || year || optionsError ? 0 : -1}
+            aria-hidden={!hasFilters}
+            tabIndex={hasFilters ? 0 : -1}
             className={`flex h-[42px] items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 px-3 text-xs font-semibold text-neutral-600 transition-all duration-200 hover:bg-neutral-100 hover:text-neutral-900 active:scale-[0.98] ${
-              partType || make || model || year || optionsError
-                ? 'visible opacity-100'
-                : 'invisible opacity-0 pointer-events-none'
+              compact ? (hasFilters ? 'order-first' : 'hidden') : hasFilters ? 'visible opacity-100' : 'invisible opacity-0 pointer-events-none'
             }`}
           >
-            Clear
+            {compact ? 'Reset All' : 'Clear'}
           </button>
         </div>
       </form>

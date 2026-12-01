@@ -4,21 +4,18 @@ import { useState } from 'react';
 import { AddToCartButton } from '@/components/home/AddToCartButton';
 import type { AddCartItemPayload } from '@/types';
 
+const SHIPPING_CHARGE = 80;
+
 export function ProductPurchaseControls({ item }: { item: AddCartItemPayload }) {
   const [quantity, setQuantity] = useState(1);
 
   return (
     <div>
-      <div className="mb-2.5 flex items-baseline justify-end gap-3">
-        <span aria-label="Quantity total" aria-live="polite" className="text-base font-extrabold tabular-nums text-neutral-950">
-          ${(item.price * quantity).toFixed(2)}
-        </span>
-      </div>
-      <div className="flex items-stretch gap-2.5 xl:flex-col">
+      <div className="flex items-stretch gap-2.5">
         <div className="min-w-0 flex-1">
           <AddToCartButton item={{ ...item, quantity }} />
         </div>
-        <div role="group" aria-label="Product quantity" className="flex h-11 shrink-0 items-center self-end overflow-hidden rounded-lg border border-neutral-300 bg-white">
+        <div role="group" aria-label="Product quantity" className="flex h-11 shrink-0 items-center overflow-hidden rounded-lg border border-neutral-300 bg-white">
           <button
             type="button"
             aria-label="Decrease quantity"
@@ -40,6 +37,12 @@ export function ProductPurchaseControls({ item }: { item: AddCartItemPayload }) 
             <span aria-hidden="true">+</span>
           </button>
         </div>
+      </div>
+      <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3 text-sm">
+        <span className="font-semibold text-neutral-600">Subtotal (incl. shipping)</span>
+        <span aria-label="Subtotal" aria-live="polite" className="font-extrabold tabular-nums text-neutral-950">
+          ${(item.price * quantity + SHIPPING_CHARGE).toFixed(2)}
+        </span>
       </div>
     </div>
   );

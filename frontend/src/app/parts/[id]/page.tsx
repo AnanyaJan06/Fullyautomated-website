@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { PartImageGallery } from '@/components/home/PartImageGallery';
 import { PartInformationTabs } from '@/components/parts/PartInformationTabs';
 import { ProductPurchaseControls } from '@/components/parts/ProductPurchaseControls';
+import { ProductBenefits } from '@/components/parts/ProductBenefits';
 import { VehicleSearch } from '@/components/home/VehicleSearch';
 import { ApiError } from '@/lib/api';
 import { partService } from '@/services/part.service';
@@ -52,23 +53,25 @@ export default async function PartDetailsPage({ params }: PartPageProps) {
           <span className="truncate text-neutral-700" aria-current="page">{part.part}</span>
         </nav>
 
-        <section className="grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-[250px_minmax(0,0.95fr)_minmax(0,1.25fr)_280px] 2xl:gap-6">
-          <div className="min-w-0">
+        <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">
+          <aside className="min-w-0 lg:sticky lg:top-6">
             <VehicleSearch compact />
-          </div>
+          </aside>
 
-          <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-5">
-            <PartImageGallery
-              images={images}
-              title={part.part}
-              subtitle={`${fitment} - ${category}`}
-              fallbackMark={category}
-              priority
-              size="detail"
-            />
-          </div>
+          <div className="min-w-0">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)_280px] 2xl:gap-6">
+              <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-5">
+                <PartImageGallery
+                  images={images}
+                  title={part.part}
+                  subtitle={`${fitment} - ${category}`}
+                  fallbackMark={category}
+                  priority
+                  size="detail"
+                />
+              </div>
 
-          <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-7 xl:border-0 xl:bg-transparent xl:p-2 xl:shadow-none">
+              <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-7 2xl:border-0 2xl:bg-transparent 2xl:p-2 2xl:shadow-none">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md bg-neutral-950 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{part.condition}</span>
               <span className="rounded-md bg-[#fef9c3] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#806000]">{category}</span>
@@ -91,18 +94,18 @@ export default async function PartDetailsPage({ params }: PartPageProps) {
               <div className="min-w-0"><p className="font-semibold text-neutral-500">Year</p><p className="mt-1 break-words font-bold text-neutral-900">{part.year}</p></div>
               <div className="min-w-0"><p className="font-semibold text-neutral-500">Model</p><p className="mt-1 break-words font-bold text-neutral-900">{part.model}</p></div>
             </div>
-          </div>
+              </div>
 
-          <aside className="min-w-0 h-fit overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:col-span-2 2xl:col-span-1">
+              <aside className="min-w-0 h-fit overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:col-span-2 2xl:col-span-1">
             <div className="p-4 sm:p-6 xl:p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+              <div className="flex justify-end">
                 <p className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">${part.price.toFixed(2)}</p>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Available</span>
               </div>
               <dl className="mt-5 divide-y divide-neutral-100 border-y border-neutral-100 text-xs">
                 <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Part type</dt><dd className="text-right text-neutral-800">{category}</dd></div>
                 <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Condition</dt><dd className="capitalize text-neutral-800">{part.condition}</dd></div>
                 <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Vehicle</dt><dd className="break-words text-right text-neutral-800">{fitment}</dd></div>
+                <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Shipping</dt><dd className="text-right font-semibold text-neutral-900">$80.00</dd></div>
               </dl>
               <div className="mt-5">
                 <ProductPurchaseControls
@@ -122,16 +125,14 @@ export default async function PartDetailsPage({ params }: PartPageProps) {
                   }}
                 />
               </div>
+              <ProductBenefits />
             </div>
-            <div className="border-t border-neutral-200 bg-neutral-50 p-5 sm:px-6">
-              <h2 className="text-sm font-extrabold text-neutral-900">Questions before you order?</h2>
-              <p className="mt-1.5 text-xs leading-5 text-neutral-600">Our parts team can help you confirm vehicle fitment.</p>
-              <a href="tel:+18001234567890" className="mt-3 inline-flex text-xs font-bold text-[#806000] hover:text-neutral-950">Call parts support <span className="ml-1" aria-hidden="true">&rarr;</span></a>
+              </aside>
             </div>
-          </aside>
-        </section>
 
-        <PartInformationTabs part={part} category={category} />
+            <PartInformationTabs part={part} category={category} />
+          </div>
+        </section>
       </div>
     </main>
   );

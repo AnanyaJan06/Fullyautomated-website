@@ -36,26 +36,18 @@ export function AddToCartButton({
 
           <div className="flex flex-1 justify-end">
             {status === 'added' ? (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  className="inline-flex whitespace-nowrap items-center justify-center rounded-lg bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98]"
-                >
-                  <span>✓ In Cart</span>
-                </button>
-                <Link
-                  href="/cart"
-                  className="inline-flex whitespace-nowrap items-center justify-center rounded-lg bg-neutral-950 px-2.5 py-2 text-xs font-bold text-white transition-all duration-200 hover:bg-[#facc15] hover:text-neutral-950 active:scale-[0.98]"
-                >
-                  Cart →
-                </Link>
-              </div>
+              <Link
+                href="/cart"
+                className="inline-flex whitespace-nowrap items-center justify-center rounded-lg bg-[#facc15] px-2.5 py-2 text-xs font-bold text-neutral-950 transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98]"
+              >
+                Checkout
+              </Link>
             ) : (
               <button
                 type="button"
                 disabled={status === 'loading'}
                 onClick={handleAddToCart}
+                aria-label={status === 'loading' ? 'Adding item to cart' : 'Add to cart'}
                 aria-live="polite"
                 className={`inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-lg px-3 sm:px-3.5 py-2 text-xs font-extrabold shadow-sm transition-colors duration-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-65 ${
                   priceButtonStyle === 'neutral'
@@ -86,9 +78,7 @@ export function AddToCartButton({
                     />
                   </svg>
                 )}
-                <span>
-                  {status === 'loading' ? 'Adding...' : 'Add to Cart'}
-                </span>
+                {status !== 'loading' && <span>Add to Cart</span>}
               </button>
             )}
           </div>
@@ -104,19 +94,12 @@ export function AddToCartButton({
 
   if (status === 'added') {
     return (
-      <div className="animate-scale-in flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white transition-all duration-200 hover:bg-emerald-700 active:scale-[0.98]"
-        >
-          <span>✓ In Cart</span>
-        </button>
+      <div className="animate-scale-in">
         <Link
           href="/cart"
-          className="inline-flex h-11 items-center justify-center rounded-lg border border-neutral-900 bg-neutral-900 px-3 py-2.5 text-xs font-bold text-white transition-all duration-200 hover:border-[#facc15] hover:bg-[#facc15] hover:text-neutral-950 active:scale-[0.98]"
+          className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#facc15] px-3 py-2.5 text-xs font-bold text-neutral-950 transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98]"
         >
-          View Cart →
+          Checkout
         </Link>
       </div>
     );
@@ -128,6 +111,7 @@ export function AddToCartButton({
         type="button"
         disabled={status === 'loading'}
         onClick={handleAddToCart}
+        aria-label={status === 'loading' ? 'Adding item to cart' : 'Add to cart'}
         aria-live="polite"
         className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white transition-all duration-200 hover:bg-[#facc15] hover:text-neutral-950 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eab308] disabled:cursor-not-allowed disabled:opacity-65"
       >
@@ -154,7 +138,7 @@ export function AddToCartButton({
             />
           </svg>
         )}
-        {status === 'loading' ? 'Adding to Cart...' : 'Add to Cart'}
+        {status !== 'loading' && 'Add to Cart'}
       </button>
       {status === 'error' && (
         <p className="animate-fade-in mt-1 text-[11px] font-medium text-red-600">
