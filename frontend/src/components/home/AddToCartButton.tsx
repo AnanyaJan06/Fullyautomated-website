@@ -66,7 +66,7 @@ export function AddToCartButton({
                 {status === 'loading' && (
                   <svg
                     aria-hidden="true"
-                    viewBox="0 0 24 24"
+                    viewBox="0 0 24 24"    
                     fill="none"
                     className="h-3.5 w-3.5 animate-spin text-current"
                   >
