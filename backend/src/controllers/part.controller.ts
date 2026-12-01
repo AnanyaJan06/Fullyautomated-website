@@ -28,6 +28,49 @@ function escapeRegex(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function parseNaturalLanguageQuery(query: string): {
+  partType?: PartType;
+  condition?: 'new' | 'refurbished' | 'used';
+  terms: string[];
+} {
+  const partTypes: Record<string, PartType> = {
+    engine: 'engine',
+    engines: 'engine',
+    transmission: 'transmission',
+    transmissions: 'transmission',
+    gearbox: 'transmission',
+    gearboxes: 'transmission',
+  };
+  const conditions: Record<string, 'new' | 'refurbished' | 'used'> = {
+    new: 'new',
+    used: 'used',
+    refurbished: 'refurbished',
+    refurb: 'refurbished',
+    remanufactured: 'refurbished',
+    reconditioned: 'refurbished',
+  };
+  const ignoredWords = new Set([
+    'a', 'an', 'and', 'auto', 'car', 'find', 'for', 'me', 'of', 'part', 'parts',
+    'please', 'search', 'show', 'the', 'with', 'looking', 'need', 'want',
+  ]);
+  const tokens = query.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  let partType: PartType | undefined;
+  let condition: 'new' | 'refurbished' | 'used' | undefined;
+  const terms: string[] = [];
+
+  for (const token of tokens) {
+    if (partTypes[token]) {
+      partType = partTypes[token];
+    } else if (conditions[token]) {
+      condition = conditions[token];
+    } else if (!ignoredWords.has(token)) {
+      terms.push(token);
+    }
+  }
+
+  return { partType, condition, terms };
+}
+
 const DEFAULT_PART_IMAGES: Record<PartType, string[]> = {
   engine: [
     '/images/parts/engine-assembly-1.svg',
@@ -280,10 +323,14 @@ export const searchParts = async (
       return;
     }
 
+    const parsedQuery = parseNaturalLanguageQuery(q);
+    const resolvedPartType = (partType as PartType | '') || parsedQuery.partType;
+    const resolvedCondition = normalizedCondition || parsedQuery.condition || '';
+
     const andConditions: FilterQuery<IPart>[] = [];
 
-    if (partType) {
-      andConditions.push({ partType: partType as PartType });
+    if (resolvedPartType) {
+      andConditions.push({ partType: resolvedPartType });
     }
 
     if (make) {
@@ -298,8 +345,8 @@ export const searchParts = async (
       andConditions.push({ year: parsedYear });
     }
 
-    if (normalizedCondition) {
-      andConditions.push({ condition: normalizedCondition });
+    if (resolvedCondition) {
+      andConditions.push({ condition: resolvedCondition });
     }
 
     if (parsedMinPrice !== undefined || parsedMaxPrice !== undefined) {
@@ -309,8 +356,8 @@ export const searchParts = async (
       andConditions.push({ price: priceFilter });
     }
 
-    if (q) {
-      const regex = new RegExp(escapeRegex(q), 'i');
+    for (const term of parsedQuery.terms) {
+      const regex = new RegExp(escapeRegex(term), 'i');
       andConditions.push({
         $or: [
           { part: regex },
@@ -385,8 +432,8 @@ export const searchParts = async (
         const suggestionFilter: FilterQuery<IPart> = {
           $or: suggestionOr,
         };
-        if (partType) {
-          suggestionFilter.partType = partType as PartType;
+        if (resolvedPartType) {
+          suggestionFilter.partType = resolvedPartType;
         }
         const relatedDocs = await Part.find(suggestionFilter)
           .select(PART_FIELDS)
@@ -409,11 +456,11 @@ export const searchParts = async (
         countIsEstimate: andConditions.length === 0,
         totalInCollection,
         filters: {
-          partType: (partType as PartType) || undefined,
+          partType: resolvedPartType || undefined,
           make: make || undefined,
           model: model || undefined,
           year: parsedYear,
-          condition: normalizedCondition || undefined,
+          condition: resolvedCondition || undefined,
           q: q || undefined,
           minPrice: parsedMinPrice,
           maxPrice: parsedMaxPrice,

@@ -10,7 +10,16 @@ import { VehicleSearch } from '@/components/home/VehicleSearch';
 import { ApiError } from '@/lib/api';
 import { partService } from '@/services/part.service';
 
-type PartPageProps = { params: Promise<{ id: string }> };
+type PartPageProps = {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function getFirstSearchParam(value: string | string[] | undefined): string {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value) && typeof value[0] === 'string') return value[0].trim();
+  return '';
+}
 
 const loadPart = cache(async (id: string) => {
   if (!/^[a-f\d]{24}$/i.test(id)) notFound();
@@ -35,22 +44,60 @@ export async function generateMetadata({ params }: PartPageProps): Promise<Metad
   };
 }
 
-export default async function PartDetailsPage({ params }: PartPageProps) {
+export default async function PartDetailsPage({ params, searchParams }: PartPageProps) {
   const { id } = await params;
   const part = await loadPart(id);
+  const query = searchParams ? await searchParams : {};
   const fitment = [part.year, part.make, part.model].filter(Boolean).join(' ');
   const category = part.partType === 'transmission' ? 'Transmission' : 'Engine';
   const images = Array.isArray(part.images) ? part.images : [];
+  const queryPartType = getFirstSearchParam(query.partType);
+  const breadcrumbFilters = [
+    ['partType', queryPartType === 'engine' || queryPartType === 'transmission' ? queryPartType : ''],
+    ['make', getFirstSearchParam(query.make)],
+    ['model', getFirstSearchParam(query.model)],
+    ['year', getFirstSearchParam(query.year)],
+  ] as const;
+  const activeBreadcrumbFilters = breadcrumbFilters.filter(([, value]) => Boolean(value));
+  const isCategoryOnlyPath = activeBreadcrumbFilters.length === 1 && activeBreadcrumbFilters[0][0] === 'partType';
 
   return (
     <main className="min-h-[70vh] bg-neutral-50/70 pb-16">
       <div className="mx-auto max-w-[1800px] px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-        <nav aria-label="Breadcrumb" className="mb-6 flex min-w-0 items-center gap-2 overflow-hidden text-xs font-medium text-neutral-500 sm:text-sm">
+        <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-500">
           <Link href="/" className="shrink-0 transition-colors hover:text-[#806000]">Home</Link>
+          {isCategoryOnlyPath ? (
+            <>
+              <span aria-hidden="true" className="text-neutral-300">/</span>
+              <Link href="/parts" className="shrink-0 transition-colors hover:text-[#806000]">Shop</Link>
+              <span aria-hidden="true" className="text-neutral-300">/</span>
+              <Link href={`/parts?partType=${queryPartType}`} className="shrink-0 font-semibold text-neutral-900 transition-colors hover:text-[#806000]">
+                {queryPartType === 'engine' ? 'Engines' : 'Transmissions'}
+              </Link>
+            </>
+          ) : activeBreadcrumbFilters.length > 0 ? (
+            activeBreadcrumbFilters.map(([key, value], index) => {
+              const params = new URLSearchParams();
+              for (const [filterKey, filterValue] of activeBreadcrumbFilters.slice(0, index + 1)) {
+                params.set(filterKey, filterValue);
+              }
+              return (
+                <span key={key} className="contents">
+                  <span aria-hidden="true" className="text-neutral-300">/</span>
+                  <Link href={`/parts?${params.toString()}`} className="shrink-0 lowercase transition-colors hover:text-[#806000]">
+                    {value}
+                  </Link>
+                </span>
+              );
+            })
+          ) : (
+            <>
+              <span aria-hidden="true" className="text-neutral-300">/</span>
+              <Link href="/parts" className="shrink-0 transition-colors hover:text-[#806000]">Shop</Link>
+            </>
+          )}
           <span aria-hidden="true" className="text-neutral-300">/</span>
-          <Link href="/parts" className="shrink-0 transition-colors hover:text-[#806000]">Parts</Link>
-          <span aria-hidden="true" className="text-neutral-300">/</span>
-          <span className="truncate text-neutral-700" aria-current="page">{part.part}</span>
+          <span className="font-semibold text-neutral-900" aria-current="page">{part.part}</span>
         </nav>
 
         <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">

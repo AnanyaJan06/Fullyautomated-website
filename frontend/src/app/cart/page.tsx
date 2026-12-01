@@ -326,30 +326,30 @@ export default function CartPage() {
   return (
     <main className="min-h-screen bg-neutral-50 pb-16">
       {/* Top Reman-Transmission Style Banner & Progress Header */}
-      <div className="bg-[#161824] text-white">
+      <div className="bg-neutral-950 text-white shadow-sm">
         <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400">
             <Link href="/" className="transition hover:text-white">
               Home
             </Link>
             <span>/</span>
-            <Link href="/#part-search" className="transition hover:text-white">
-              Parts Database Search
+            <Link href="/parts" className="transition hover:text-white">
+              Shop
             </Link>
             <span>/</span>
-            <span className="font-bold text-white">Shopping Cart &amp; VIN Fitment Verification</span>
+            <span className="font-bold text-white">Order Tracking</span>
           </nav>
 
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center lg:gap-6">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#725800] px-3 py-1 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-white">
-                Direct OEM &amp; Remanufactured Powertrain Cart
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#facc15] px-3 py-1 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-neutral-950">
+                Automobilic Parts Cart
               </span>
-              <h1 className="mt-2.5 text-xl font-black tracking-tight sm:text-3xl">
-                Your Selected Auto Parts &amp; Fitment Cart
+              <h1 className="mt-2.5 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
+                Your Shopping Cart
               </h1>
               <p className="mt-1 text-xs text-neutral-300 sm:text-sm">
-                Verify your vehicle VIN, select warranty coverage, and choose shop or residential delivery.
+                Review your parts, confirm vehicle fitment, and choose delivery and warranty options.
               </p>
             </div>
 
@@ -394,23 +394,23 @@ export default function CartPage() {
                 ✓
               </span>
               <span>
-                <strong className="text-white">No Upfront Core Charge:</strong> $0.00 Core Deposit Waived at Checkout
+                <strong className="text-white">No core deposit:</strong> No core charge is added to your order.
               </span>
             </div>
             <div className="flex items-start sm:items-center gap-2.5 text-neutral-200">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-500/20 text-cyan-400 font-bold">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/15 text-yellow-300 font-bold">
                 🛡️
               </span>
               <span>
-                <strong className="text-white">100% Exact VIN Fitment:</strong> Dyno-Tested &amp; Verified Before Dispatch
+                <strong className="text-white">VIN fitment check:</strong> Add your VIN so the part can be checked before dispatch.
               </span>
             </div>
             <div className="flex items-start sm:items-center gap-2.5 text-neutral-200">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 font-bold">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/15 text-yellow-300 font-bold">
                 🚚
               </span>
               <span>
-                <strong className="text-white">Fast Freight &amp; Shop Delivery:</strong> Free Commercial Address Shipping
+                <strong className="text-white">Flexible delivery:</strong> Choose commercial or residential delivery at checkout.
               </span>
             </div>
           </div>
@@ -436,7 +436,7 @@ export default function CartPage() {
 
         {/* Order Confirmation View */}
         {confirmedOrder && (
-          <div className="animate-scale-in mb-8 rounded-2xl border-2 border-emerald-500 bg-white p-6 shadow-md sm:p-8">
+            <div className="animate-scale-in mb-8 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-8">
             <div className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-5 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3.5">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl font-black text-white">
@@ -455,8 +455,8 @@ export default function CartPage() {
                 </div>
               </div>
               <Link
-                href="/#part-search"
-                className="inline-flex items-center justify-center rounded-xl bg-[#725800] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#584400]"
+                href="/parts"
+                className="inline-flex items-center justify-center rounded-xl bg-[#facc15] px-5 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab308]"
               >
                 Search More Parts →
               </Link>
@@ -492,24 +492,26 @@ export default function CartPage() {
           <CartLoadingSkeleton />
         ) : items.length === 0 ? (
           <div className="animate-fade-up rounded-2xl border border-neutral-200 bg-white p-10 text-center shadow-sm sm:p-14">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-neutral-100 text-3xl">
-              🛒
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-yellow-50 text-neutral-950 ring-1 ring-inset ring-yellow-200">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-8 w-8">
+                <path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.5L21 8H6" />
+                <circle cx="10" cy="20" r="1" />
+                <circle cx="18" cy="20" r="1" />
+              </svg>
             </div>
-            <h2 className="mt-4 text-xl font-black text-neutral-900">Your Shopping Cart is Empty</h2>
+            <h2 className="mt-4 text-xl font-black text-neutral-900">Your cart is empty</h2>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-neutral-500 sm:text-sm">
-              Use the vehicle fitment search on the home page to check if your part is in the database{' '}
-              <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-neutral-800">parts</code>{' '}
-              collection and add it directly to your cart.
+              Browse the catalog and add parts to review fitment, quantities, and warranty options here.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
-                href="/#part-search"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#725800] px-6 py-3 text-xs font-extrabold text-white transition-all duration-200 hover:bg-[#584400] active:scale-[0.98]"
+                href="/parts"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#facc15] px-6 py-3 text-xs font-extrabold text-neutral-950 transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98]"
               >
-                Search Database Parts
+                Shop Parts
               </Link>
               <Link
-                href="/#products"
+                href="/#categories"
                 className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-6 py-3 text-xs font-extrabold text-neutral-800 transition-all duration-200 hover:border-neutral-900 active:scale-[0.98]"
               >
                 Browse Trending Catalog
@@ -526,14 +528,14 @@ export default function CartPage() {
                     {summary.totalQuantity}
                   </span>
                   <h2 className="text-sm font-extrabold text-neutral-900">
-                    Selected Parts in Database Cart ({items.length}{' '}
+                    Items in Your Cart ({items.length}{' '}
                     {items.length === 1 ? 'line item' : 'line items'})
                   </h2>
                 </div>
                 <div className="flex items-center gap-4">
                   <Link
-                    href="/#part-search"
-                    className="text-xs font-bold text-[#725800] hover:underline"
+                    href="/parts"
+                    className="text-xs font-bold text-[#8a6b00] hover:underline"
                   >
                     + Add Another Part
                   </Link>
@@ -568,7 +570,7 @@ export default function CartPage() {
                   >
                     {isItemBusy && (
                       <div className="animate-fade-in absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-neutral-900/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
-                        <CartSpinner className="h-3 w-3 text-[#725800]" />
+                        <CartSpinner className="h-3 w-3 text-[#8a6b00]" />
                         <span>Updating...</span>
                       </div>
                     )}
@@ -623,7 +625,7 @@ export default function CartPage() {
                           </div>
 
                           <div className="shrink-0 text-left sm:text-right">
-                            <span className="block text-lg font-black text-[#725800]">
+                            <span className="block text-lg font-black text-[#8a6b00]">
                               ${item.lineSubtotal.toFixed(2)}
                             </span>
                             <span className="text-[11px] text-neutral-500">
@@ -687,10 +689,10 @@ export default function CartPage() {
                       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                         <div>
                           <span className="text-xs font-extrabold text-neutral-900">
-                            1. Exact Vehicle VIN Fitment Verification (Recommended)
+                            Vehicle fitment check
                           </span>
                           <p className="text-[11px] text-neutral-500">
-                            Enter your 17-character Vehicle Identification Number so our powertrain team verifies 100% plug-and-play compatibility before shipping.
+                            Add your VIN to help confirm this part fits your vehicle before shipping.
                           </p>
                         </div>
                         {item.vin && (
@@ -712,13 +714,13 @@ export default function CartPage() {
                             }))
                           }
                           placeholder="Enter 17-Digit VIN (e.g. WBS33AY05RFL12345)"
-                          className="h-9 flex-1 rounded-lg border border-neutral-300 bg-white px-3 font-mono text-xs uppercase text-neutral-900 outline-none transition-colors focus:border-[#725800]"
+                          className="h-9 flex-1 rounded-lg border border-neutral-300 bg-white px-3 font-mono text-xs uppercase text-neutral-900 outline-none transition-colors focus:border-[#eab308]"
                         />
                         <button
                           type="button"
                           disabled={isItemBusy}
                           onClick={() => handleSaveVin(item.partId)}
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-4 text-xs font-bold text-white transition-all duration-200 hover:bg-[#725800] active:scale-[0.98] disabled:opacity-50"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-4 text-xs font-bold text-white transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98] disabled:opacity-50"
                         >
                           {isItemBusy && <CartSpinner className="h-3 w-3" />}
                           {savedVinPartId === item.partId ? '✓ VIN Saved' : 'Verify & Save VIN'}
@@ -729,7 +731,7 @@ export default function CartPage() {
                     {/* Reman-Transmission Style Protection & Warranty Plan Selector */}
                     <div className="mt-4">
                       <span className="block text-xs font-extrabold text-neutral-900">
-                        2. Select Powertrain &amp; Component Warranty Coverage:
+                        Warranty coverage
                       </span>
                       <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                         {WARRANTY_OPTIONS.map((option) => {
@@ -742,7 +744,7 @@ export default function CartPage() {
                               onClick={() => handleWarrantyChange(item.partId, option.id)}
                               className={`flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-200 ${
                                 isSelected
-                                  ? 'border-[#725800] bg-yellow-50/60 ring-1 ring-[#725800]'
+                                  ? 'border-[#eab308] bg-yellow-50/60 ring-1 ring-[#eab308]'
                                   : 'border-neutral-200 bg-white hover:border-neutral-300'
                               }`}
                             >
@@ -752,7 +754,7 @@ export default function CartPage() {
                                     {option.price === 0 ? 'INCLUDED' : `+$${option.price}.00`}
                                   </span>
                                   {isSelected && (
-                                    <span className="rounded bg-[#725800] px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
+                                    <span className="rounded bg-[#facc15] px-1.5 py-0.5 text-[9px] font-black uppercase text-neutral-950">
                                       Selected
                                     </span>
                                   )}
@@ -778,19 +780,19 @@ export default function CartPage() {
             <aside className="space-y-5 lg:col-span-4 lg:sticky lg:top-6">
               <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
                 <h2 className="border-b border-neutral-100 pb-3 text-lg font-black text-neutral-900">
-                  Order &amp; Freight Summary
+                  Order Summary
                 </h2>
 
                 {/* Freight Delivery Type Selector */}
                 <div className="mt-4">
                   <span className="block text-xs font-extrabold text-neutral-800">
-                    Freight / Delivery Destination Type:
+                    Delivery destination
                   </span>
                   <div className="mt-2 space-y-2">
                     <label
                       className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-xs transition ${
                         cart?.shippingType === 'commercial'
-                          ? 'border-[#725800] bg-yellow-50/60'
+                          ? 'border-[#eab308] bg-yellow-50/60'
                           : 'border-neutral-200 bg-neutral-50'
                       }`}
                     >
@@ -799,7 +801,7 @@ export default function CartPage() {
                         name="shippingType"
                         checked={cart?.shippingType !== 'residential'}
                         onChange={() => handleShippingTypeChange('commercial')}
-                        className="mt-0.5 accent-[#725800]"
+                        className="mt-0.5 accent-[#eab308]"
                       />
                       <div className="flex-1">
                         <div className="flex items-center justify-between font-bold text-neutral-900">
@@ -815,7 +817,7 @@ export default function CartPage() {
                     <label
                       className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-xs transition ${
                         cart?.shippingType === 'residential'
-                          ? 'border-[#725800] bg-yellow-50/60'
+                          ? 'border-[#eab308] bg-yellow-50/60'
                           : 'border-neutral-200 bg-neutral-50'
                       }`}
                     >
@@ -824,7 +826,7 @@ export default function CartPage() {
                         name="shippingType"
                         checked={cart?.shippingType === 'residential'}
                         onChange={() => handleShippingTypeChange('residential')}
-                        className="mt-0.5 accent-[#725800]"
+                        className="mt-0.5 accent-[#eab308]"
                       />
                       <div className="flex-1">
                         <div className="flex items-center justify-between font-bold text-neutral-900">
@@ -870,7 +872,7 @@ export default function CartPage() {
 
                   <div className="flex items-baseline justify-between border-t border-neutral-200 pt-3 text-base">
                     <dt className="font-black text-neutral-900">Estimated Total</dt>
-                    <dd className="text-xl font-black text-[#725800]">
+                    <dd className="text-xl font-black text-[#8a6b00]">
                       ${summary.grandTotal.toFixed(2)}
                     </dd>
                   </div>
@@ -879,7 +881,7 @@ export default function CartPage() {
                 {/* Dispatch & Checkout Form */}
                 <form onSubmit={handleCompleteOrder} className="mt-5 space-y-3 border-t border-neutral-100 pt-4">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-neutral-700">
-                    Dispatch &amp; Contact Details
+                    Contact and delivery details
                   </p>
 
                   <div>
@@ -892,7 +894,7 @@ export default function CartPage() {
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Alex Mercer / Mercer Performance Shop"
-                      className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#725800]"
+                      className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#eab308]"
                     />
                   </div>
 
@@ -907,7 +909,7 @@ export default function CartPage() {
                         value={customerEmail}
                         onChange={(e) => setCustomerEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#725800]"
+                        className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#eab308]"
                       />
                     </div>
                     <div>
@@ -920,14 +922,14 @@ export default function CartPage() {
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
                         placeholder="(800) 555-0199"
-                        className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#725800]"
+                        className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#eab308]"
                       />
                     </div>
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-bold text-neutral-700">
-                      Shipping / Shop Bay Street Address *
+                      Delivery address *
                     </label>
                     <input
                       type="text"
@@ -935,16 +937,16 @@ export default function CartPage() {
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       placeholder="742 Evergreen Industrial Pkwy, Suite B, Austin, TX"
-                      className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#725800]"
+                      className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-xs text-neutral-900 outline-none focus:border-[#eab308]"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={isSubmittingOrder}
-                    className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#725800] px-5 text-xs font-extrabold uppercase tracking-wide text-white shadow-sm transition-all duration-200 hover:bg-[#584400] active:scale-[0.99] disabled:opacity-60"
+                    className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 shadow-sm transition-all duration-200 hover:bg-[#eab308] active:scale-[0.99] disabled:opacity-60"
                   >
-                    {isSubmittingOrder && <CartSpinner className="h-4 w-4 text-white" />}
+                    {isSubmittingOrder && <CartSpinner className="h-4 w-4 text-neutral-950" />}
                     {isSubmittingOrder
                       ? 'Locking Fitment & Processing...'
                       : `Complete Order • $${summary.grandTotal.toFixed(2)}`}
@@ -953,8 +955,8 @@ export default function CartPage() {
               </div>
 
               {/* Reman-Transmission Specialist Assistance Box */}
-              <div className="rounded-2xl bg-[#161824] p-5 text-white">
-                <span className="inline-block rounded bg-amber-400 px-2 py-0.5 text-[10px] font-black uppercase text-neutral-950">
+              <div className="rounded-2xl bg-neutral-950 p-5 text-white shadow-sm">
+                <span className="inline-block rounded bg-[#facc15] px-2 py-0.5 text-[10px] font-black uppercase text-neutral-950">
                   Powertrain Fitment Desk
                 </span>
                 <h3 className="mt-2 text-sm font-black">
@@ -965,7 +967,7 @@ export default function CartPage() {
                 </p>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/10 px-3.5 py-2.5 text-xs">
                   <span className="text-neutral-300">Direct Specialist Line:</span>
-                  <a href="tel:18005550199" className="font-extrabold text-amber-400 hover:underline">
+                  <a href="tel:18005550199" className="font-extrabold text-[#facc15] hover:underline">
                     1-800-555-0199
                   </a>
                 </div>

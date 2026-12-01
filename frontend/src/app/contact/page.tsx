@@ -48,7 +48,7 @@ export default function ContactPage() {
             Home
           </Link>
           <span>/</span>
-          <span className="font-semibold text-neutral-900">Contact Us</span>
+          <span className="font-semibold text-neutral-900">Contact</span>
         </nav>
 
         {/* Page Hero Banner */}

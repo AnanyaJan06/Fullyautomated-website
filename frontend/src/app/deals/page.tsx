@@ -78,7 +78,7 @@ export default async function DealsPage() {
             Home
           </Link>
           <span>/</span>
-          <span className="font-semibold text-neutral-900">Deals &amp; Offers</span>
+          <span className="font-semibold text-neutral-900">Deals</span>
         </nav>
 
         {/* Hero Banner */}

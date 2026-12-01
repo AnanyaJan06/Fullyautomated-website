@@ -31,11 +31,13 @@ export function DatabaseProductCard({
   listingImage = false,
   cardVariant = 'default',
   priceButtonStyle,
+  detailsQuery = '',
 }: {
   product: DatabasePart;
   listingImage?: boolean;
   cardVariant?: 'default' | 'neutral';
   priceButtonStyle?: 'yellow' | 'neutral';
+  detailsQuery?: string;
 }) {
   const fitment = [product.year, product.make, product.model].filter(Boolean).join(' ');
   const category = product.partType === 'transmission' ? 'Transmission' : 'Engine';
@@ -47,7 +49,7 @@ export function DatabaseProductCard({
     ...templateImages.slice(0, startIndex),
     categoryImages[3],
   ];
-  const detailsHref = `/parts/${encodeURIComponent(product.id)}`;
+  const detailsHref = `/parts/${encodeURIComponent(product.id)}${detailsQuery}`;
 
   return (
     <article

@@ -69,9 +69,9 @@ export function CategoryDropdown() {
             transition={{ duration: reduceMotion ? 0 : 0.24, ease: 'easeOut' }}
             className="absolute left-0 top-full z-50 min-w-full origin-top overflow-hidden rounded-b-lg border border-neutral-200 bg-white py-2 text-neutral-900 shadow-xl"
           >
-            <Link href="/parts?partType=engine" className="block px-5 py-3 text-sm font-semibold transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none">Engines</Link>
-            <Link href="/parts?partType=transmission" className="block px-5 py-3 text-sm font-semibold transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none">Transmissions</Link>
-            <Link href="/#categories" className="block px-5 py-3 text-sm font-semibold transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none">All Categories</Link>
+            <Link href="/parts?partType=engine" onClick={() => setOpen(false)} className="block px-5 py-3 text-sm font-semibold transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none">Engines</Link>
+            <Link href="/parts?partType=transmission" onClick={() => setOpen(false)} className="block px-5 py-3 text-sm font-semibold transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none">Transmissions</Link>
+            <Link href="/#categories" onClick={() => setOpen(false)} className="block px-5 py-3 text-sm font-semibold transition-colors hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none">All Categories</Link>
           </motion.div>
         )}
       </AnimatePresence>

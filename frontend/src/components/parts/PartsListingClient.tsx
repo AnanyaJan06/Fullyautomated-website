@@ -247,6 +247,27 @@ export function PartsListingClient({
     maxPrice !== appliedFilters.maxPrice;
 
   const parts = result?.parts ?? [];
+  const pathFilters = [
+    ['partType', appliedFilters.partType],
+    ['make', appliedFilters.make],
+    ['model', appliedFilters.model],
+    ['year', appliedFilters.year],
+  ] as const;
+  const breadcrumbFilters = pathFilters.filter(([, value]) => Boolean(value));
+  const isCategoryOnlyPath = Boolean(
+    appliedFilters.partType && !appliedFilters.make && !appliedFilters.model && !appliedFilters.year
+  );
+  const productQuery = new URLSearchParams();
+  for (const [key, value] of [
+    ...pathFilters,
+    ['condition', appliedFilters.condition],
+    ['q', appliedFilters.q],
+    ['minPrice', appliedFilters.minPrice],
+    ['maxPrice', appliedFilters.maxPrice],
+  ] as const) {
+    if (value) productQuery.set(key, value);
+  }
+  const detailsQuery = productQuery.size ? `?${productQuery.toString()}` : '';
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -256,8 +277,45 @@ export function PartsListingClient({
           <Link href="/" className="transition-colors hover:text-[#806000]">
             Home
           </Link>
-          <span>/</span>
-          <span className="font-semibold text-neutral-900">Auto Parts Listing</span>
+          {isCategoryOnlyPath ? (
+            <>
+              <span aria-hidden="true">/</span>
+              <Link href="/parts" className="transition-colors hover:text-[#806000]">Shop</Link>
+              <span aria-hidden="true">/</span>
+              <span className="font-semibold text-neutral-900">
+                {appliedFilters.partType === 'engine' ? 'Engines' : 'Transmissions'}
+              </span>
+            </>
+          ) : breadcrumbFilters.length > 0 ? (
+            <>
+              {breadcrumbFilters.map(([key, value], index) => {
+                const params = new URLSearchParams();
+                for (const [filterKey, filterValue] of breadcrumbFilters.slice(0, index + 1)) {
+                  params.set(filterKey, filterValue);
+                }
+                return (
+                  <span key={key} className="contents">
+                    <span aria-hidden="true">/</span>
+                    <Link
+                      href={`/parts?${params.toString()}`}
+                      className={`transition-colors hover:text-[#806000] ${
+                        index === breadcrumbFilters.length - 1
+                          ? 'font-semibold text-neutral-900'
+                          : 'text-neutral-500'
+                      }`}
+                    >
+                      {value.toLowerCase()}
+                    </Link>
+                  </span>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <span aria-hidden="true">/</span>
+              <span className="font-semibold text-neutral-900">Shop</span>
+            </>
+          )}
         </nav>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -573,7 +631,7 @@ export function PartsListingClient({
             <>
               <div className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {parts.map((product) => (
-                  <DatabaseProductCard key={product.id} product={product} listingImage cardVariant="neutral" priceButtonStyle="neutral" />
+                  <DatabaseProductCard key={product.id} product={product} listingImage cardVariant="neutral" priceButtonStyle="neutral" detailsQuery={detailsQuery} />
                 ))}
               </div>
 
@@ -631,7 +689,7 @@ export function PartsListingClient({
                   </h4>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {result.suggestions.map((item) => (
-                      <DatabaseProductCard key={item.id} product={item} listingImage cardVariant="neutral" priceButtonStyle="neutral" />
+                      <DatabaseProductCard key={item.id} product={item} listingImage cardVariant="neutral" priceButtonStyle="neutral" detailsQuery={detailsQuery} />
                     ))}
                   </div>
                 </div>

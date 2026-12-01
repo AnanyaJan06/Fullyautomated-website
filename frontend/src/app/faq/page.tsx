@@ -126,7 +126,7 @@ export default function FaqPage() {
             Home
           </Link>
           <span>/</span>
-          <span className="font-semibold text-neutral-900">Help Center &amp; FAQs</span>
+          <span className="font-semibold text-neutral-900">FAQ</span>
         </nav>
 
         {/* Hero Header */}
