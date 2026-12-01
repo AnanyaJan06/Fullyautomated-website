@@ -59,7 +59,7 @@ export function AddToCartButton({
                 aria-live="polite"
                 className={`inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-lg px-3 sm:px-3.5 py-2 text-xs font-extrabold shadow-sm transition-colors duration-200 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-65 ${
                   priceButtonStyle === 'neutral'
-                    ? 'border border-[#454646] bg-[#454646] text-white hover:bg-[#383939] focus-visible:outline-[#facc15]'
+                    ? 'border border-[#454646] bg-[#454646] text-white hover:border-[#facc15] hover:bg-[#facc15] hover:text-neutral-950 focus-visible:outline-[#facc15]'
                     : 'bg-[#facc15] text-neutral-950 hover:bg-neutral-950 hover:text-white focus-visible:outline-neutral-950'
                 }`}
               >

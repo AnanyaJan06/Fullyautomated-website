@@ -30,10 +30,12 @@ export function DatabaseProductCard({
   product,
   listingImage = false,
   cardVariant = 'default',
+  priceButtonStyle,
 }: {
   product: DatabasePart;
   listingImage?: boolean;
   cardVariant?: 'default' | 'neutral';
+  priceButtonStyle?: 'yellow' | 'neutral';
 }) {
   const fitment = [product.year, product.make, product.model].filter(Boolean).join(' ');
   const category = product.partType === 'transmission' ? 'Transmission' : 'Engine';
@@ -111,7 +113,7 @@ export function DatabaseProductCard({
       <div className="mt-3 border-t border-neutral-100 pt-2.5">
         <AddToCartButton
           priceOnIdle={product.price}
-          priceButtonStyle={cardVariant === 'neutral' ? 'neutral' : 'yellow'}
+          priceButtonStyle={priceButtonStyle ?? (cardVariant === 'neutral' ? 'neutral' : 'yellow')}
           item={{
             partId: product.id,
             part: product.part,
