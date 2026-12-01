@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { HeaderAuthActions } from './HeaderAuthActions';
 import { HeaderCartLink } from './HeaderCartLink';
 import { MobileMenu } from './MobileMenu';
+import { CategoryDropdown } from './CategoryDropdown';
 
 const navigation = [
   { label: 'Shop', href: '/parts' },
@@ -102,22 +103,7 @@ export function Header() {
 
       <div className="bg-neutral-950 text-white">
         <div className="mx-auto flex min-h-[46px] max-w-[1440px] items-stretch px-4 sm:min-h-[48px] sm:px-6 lg:px-8">
-          <details className="group relative hidden shrink-0 lg:block">
-            <summary className="flex h-full min-w-[238px] cursor-pointer list-none items-center justify-between gap-5 bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 transition hover:bg-[#eab308] [&::-webkit-details-marker]:hidden">
-              <span className="flex items-center gap-3">
-                <LineIcon><path d="M4 6h16M4 12h16M4 18h16" /></LineIcon>
-                Browse Categories
-              </span>
-              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5">
-                <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </summary>
-            <div className="absolute left-0 top-full z-50 min-w-full border border-neutral-200 bg-white py-2 text-neutral-900 shadow-xl">
-              <Link href="/parts?partType=engine" className="block px-5 py-3 text-sm font-semibold transition hover:bg-neutral-100">Engines</Link>
-              <Link href="/parts?partType=transmission" className="block px-5 py-3 text-sm font-semibold transition hover:bg-neutral-100">Transmissions</Link>
-              <Link href="/#categories" className="block px-5 py-3 text-sm font-semibold transition hover:bg-neutral-100">All Categories</Link>
-            </div>
-          </details>
+          <CategoryDropdown />
 
           <nav aria-label="Main navigation" className="no-scrollbar flex min-w-0 flex-1 items-center justify-start gap-5 overflow-x-auto py-3 text-[11px] font-bold uppercase tracking-wide sm:justify-center sm:gap-7 lg:gap-10 2xl:gap-12">
             {navigation.map((item) => (

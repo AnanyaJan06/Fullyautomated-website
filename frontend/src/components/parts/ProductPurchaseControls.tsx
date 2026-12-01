@@ -14,11 +14,11 @@ export function ProductPurchaseControls({ item }: { item: AddCartItemPayload }) 
           ${(item.price * quantity).toFixed(2)}
         </span>
       </div>
-      <div className="flex items-stretch gap-2.5">
+      <div className="flex items-stretch gap-2.5 xl:flex-col">
         <div className="min-w-0 flex-1">
           <AddToCartButton item={{ ...item, quantity }} />
         </div>
-        <div role="group" aria-label="Product quantity" className="flex h-11 shrink-0 items-center overflow-hidden rounded-lg border border-neutral-300 bg-white">
+        <div role="group" aria-label="Product quantity" className="flex h-11 shrink-0 items-center self-end overflow-hidden rounded-lg border border-neutral-300 bg-white">
           <button
             type="button"
             aria-label="Decrease quantity"

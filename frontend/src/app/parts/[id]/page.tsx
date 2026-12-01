@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { PartImageGallery } from '@/components/home/PartImageGallery';
 import { PartInformationTabs } from '@/components/parts/PartInformationTabs';
 import { ProductPurchaseControls } from '@/components/parts/ProductPurchaseControls';
+import { VehicleSearch } from '@/components/home/VehicleSearch';
 import { ApiError } from '@/lib/api';
 import { partService } from '@/services/part.service';
 
@@ -42,7 +43,7 @@ export default async function PartDetailsPage({ params }: PartPageProps) {
 
   return (
     <main className="min-h-[70vh] bg-neutral-50/70 pb-16">
-      <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      <div className="mx-auto max-w-[1800px] px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
         <nav aria-label="Breadcrumb" className="mb-6 flex min-w-0 items-center gap-2 overflow-hidden text-xs font-medium text-neutral-500 sm:text-sm">
           <Link href="/" className="shrink-0 transition-colors hover:text-[#806000]">Home</Link>
           <span aria-hidden="true" className="text-neutral-300">/</span>
@@ -51,7 +52,11 @@ export default async function PartDetailsPage({ params }: PartPageProps) {
           <span className="truncate text-neutral-700" aria-current="page">{part.part}</span>
         </nav>
 
-        <section className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_320px] xl:gap-6">
+        <section className="grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-[250px_minmax(0,0.95fr)_minmax(0,1.25fr)_280px] 2xl:gap-6">
+          <div className="min-w-0">
+            <VehicleSearch compact />
+          </div>
+
           <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-5">
             <PartImageGallery
               images={images}
@@ -81,14 +86,15 @@ export default async function PartDetailsPage({ params }: PartPageProps) {
                 <p className="mt-3 text-sm leading-6 text-neutral-500">Product information is not available yet.</p>
               )}
             </div>
-            <div className="mt-5 sm:mt-6 grid grid-cols-2 gap-3 border-t border-neutral-200 pt-5 text-xs">
-              <div className="min-w-0"><p className="font-semibold text-neutral-500">Vehicle</p><p className="mt-1 break-words font-bold text-neutral-900">{part.year} {part.make}</p></div>
+            <div className="mt-5 sm:mt-6 grid grid-cols-2 gap-3 border-t border-neutral-200 pt-5 text-xs sm:grid-cols-3">
+              <div className="min-w-0"><p className="font-semibold text-neutral-500">Make</p><p className="mt-1 break-words font-bold text-neutral-900">{part.make}</p></div>
+              <div className="min-w-0"><p className="font-semibold text-neutral-500">Year</p><p className="mt-1 break-words font-bold text-neutral-900">{part.year}</p></div>
               <div className="min-w-0"><p className="font-semibold text-neutral-500">Model</p><p className="mt-1 break-words font-bold text-neutral-900">{part.model}</p></div>
             </div>
           </div>
 
-          <aside className="min-w-0 h-fit overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:col-span-2 xl:col-span-1">
-            <div className="p-4 sm:p-6">
+          <aside className="min-w-0 h-fit overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:col-span-2 2xl:col-span-1">
+            <div className="p-4 sm:p-6 xl:p-3">
               <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                 <p className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">${part.price.toFixed(2)}</p>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Available</span>

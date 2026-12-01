@@ -189,27 +189,6 @@ export function PartImageGallery({
               ))}
             </div>
 
-            {size === 'detail' && totalSlides > 1 && (
-              <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-md bg-neutral-950/75 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white backdrop-blur-sm">
-                {activeIndex + 1} / {totalSlides}
-              </span>
-            )}
-
-            {size === 'detail' && (
-              <button
-                type="button"
-                onClick={openPreview}
-                aria-label={`Preview images for ${title}`}
-                className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md bg-neutral-950/80 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur-sm transition hover:bg-[#facc15] hover:text-neutral-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eab308]"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5M11 8v6M8 11h6" />
-                </svg>
-                <span>Preview</span>
-              </button>
-            )}
-
           </>
         ) : (
           <div className="flex flex-col items-center justify-center">
@@ -280,7 +259,7 @@ export function PartImageGallery({
                 }}
                 aria-label={`Select slide ${index + 1} for ${title}`}
                 aria-pressed={isSelected}
-                className={`relative h-10 overflow-hidden rounded-md border transition-all ${isSelected ? 'border-[#facc15] ring-2 ring-[#facc15]/25' : 'border-neutral-200 opacity-75 hover:border-neutral-400 hover:opacity-100'}`}
+                className={`relative aspect-square w-full overflow-hidden rounded-md border transition-all ${isSelected ? 'border-[#facc15] ring-2 ring-[#facc15]/25' : 'border-neutral-200 opacity-75 hover:border-neutral-400 hover:opacity-100'}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt={`${title} thumbnail ${index + 1}`} className="h-full w-full object-cover" loading="lazy" />

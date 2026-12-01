@@ -80,7 +80,7 @@ function SearchField({
   );
 }
 
-export function VehicleSearch() {
+export function VehicleSearch({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const [partType, setPartType] = useState<PartType | ''>('');
   const [make, setMake] = useState('');
@@ -162,13 +162,13 @@ export function VehicleSearch() {
     >
       <form
         onSubmit={handleSubmit}
-        className={`grid grid-cols-1 gap-3 rounded-2xl border bg-white p-4 sm:p-5 shadow-[0_20px_55px_-28px_rgba(0,0,0,0.4)] transition-all duration-300 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3 lg:p-6 ${
+        className={`grid grid-cols-1 gap-3 rounded-2xl border bg-white p-4 shadow-[0_20px_55px_-28px_rgba(0,0,0,0.4)] transition-all duration-300 ${compact ? '' : 'sm:p-5 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3 lg:p-6'} ${
           highlightPulse
             ? 'border-[#eab308] ring-4 ring-[#eab308]/20'
             : 'border-neutral-200'
         }`}
       >
-        <div className="sm:col-span-2 lg:col-span-1">
+        <div className={compact ? '' : 'sm:col-span-2 lg:col-span-1'}>
           <h2 className="text-lg font-black uppercase tracking-tight text-neutral-950">Find Your Fit</h2>
           <p className="mt-1 text-xs leading-5 text-neutral-500">Choose your vehicle to find compatible parts.</p>
         </div>
@@ -239,10 +239,10 @@ export function VehicleSearch() {
           </select>
         </SearchField>
 
-        <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
+        <div className={`flex items-center gap-2 ${compact ? '' : 'sm:col-span-2 lg:col-span-1'}`}>
           <button
             type="submit"
-            className="flex h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 lg:flex-initial"
+            className={`flex h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 transition-all duration-200 hover:bg-[#eab308] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 ${compact ? '' : 'lg:flex-initial'}`}
           >
             <svg
                 aria-hidden="true"
