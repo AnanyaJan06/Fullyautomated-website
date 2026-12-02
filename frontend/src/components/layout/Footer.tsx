@@ -36,25 +36,26 @@ export function Footer() {
       <div className="max-w-7xl mx-auto py-10 sm:py-12 px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 border-b border-neutral-800">
         {/* Col 1: Brand Info */}
         <div className="min-w-0">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-9 h-9 rounded-lg bg-[#facc15] flex items-center justify-center text-neutral-950 font-black text-lg shrink-0">
+          <div className="mb-4 flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#facc15] text-xl font-black text-neutral-950 shadow-sm shadow-black/20">
               A
             </div>
-            <span className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              AUTOMOBILIC<span className="text-[#facc15]">.</span>
-            </span>
+            <div>
+              <span className="block text-xl font-black leading-none tracking-tight text-white sm:text-2xl">
+                AUTOMOBILIC<span className="text-[#facc15]">.</span>
+              </span>
+              <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500">Parts &amp; performance</span>
+            </div>
           </div>
-          <p className="text-sm text-neutral-400 leading-relaxed mb-4">
-            Automobilic Auto Parts &amp; Performance Tools Store. Verified OEM &amp; aftermarket components
-            with guaranteed vehicle fitment.
+          <p className="mb-5 max-w-sm text-sm leading-6 text-neutral-400">
+            Automobilic Auto Parts &amp; Performance Tools Store. Verified OEM &amp; aftermarket components with guaranteed vehicle fitment.
           </p>
-          <div className="text-sm space-y-1.5 text-neutral-300 break-words">
-            <p>📍 1550 Industrial Parkway, Suite 210, Detroit, MI 48202</p>
-            <p>📞 (555) 867-5309</p>
-            <p className="[overflow-wrap:anywhere]">✉️ support@automobilic-autoparts.com</p>
-          </div>
+          <address className="space-y-2 text-sm leading-5 text-neutral-300 not-italic">
+            <p>1550 Industrial Parkway, Suite 210,<br />Detroit, MI 48202</p>
+            <a href="tel:+15558675309" className="block font-bold text-white transition-colors hover:text-[#facc15]">(555) 867-5309</a>
+            <a href="mailto:support@automobilic-autoparts.com" className="block break-all text-neutral-400 transition-colors hover:text-white">support@automobilic-autoparts.com</a>
+          </address>
         </div>
-
         {/* Col 2: Customer Service */}
         <div>
           <h4 className="text-white font-bold text-base mb-4">Customer Service</h4>
@@ -65,28 +66,23 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/contact" className="hover:text-white transition">
-                Contact Parts Specialists
+              <Link href="/return-refund-policy" className="hover:text-white transition">
+                Return/Refund Policy
               </Link>
             </li>
             <li>
-              <Link href="/deals" className="hover:text-white transition">
-                Weekly Deals &amp; Offers
+              <Link href="/shipping-delivery-policy" className="hover:text-white transition">
+                Shipping &amp; Delivery Policy
               </Link>
             </li>
             <li>
-              <Link href="/faq#warranty-core" className="hover:text-white transition">
-                Core Return &amp; Warranty Policy
+              <Link href="/privacy-policy" className="hover:text-white transition">
+                Privacy Policy
               </Link>
             </li>
             <li>
-              <Link href="/faq#fitment-vin" className="hover:text-white transition">
-                VIN &amp; Fitment Verification
-              </Link>
-            </li>
-            <li>
-              <Link href="/faq#shipping-freight" className="hover:text-white transition">
-                Shipping &amp; Delivery Rates
+              <Link href="/terms-and-conditions" className="hover:text-white transition">
+                Terms and Conditions
               </Link>
             </li>
           </ul>
@@ -113,7 +109,7 @@ export function Footer() {
             </li>
             <li>
               <Link href="/deals" className="hover:text-white transition">
-                Refurbished &amp; Flash Sale Assemblies
+                Weekly Deals &amp; Offers
               </Link>
             </li>
             <li>
@@ -133,21 +129,21 @@ export function Footer() {
               (+800) 1234 5678 90
             </span>
             <span className="text-xs text-neutral-500 mt-1 block">
-              Mon – Sat: 8:00 AM – 8:00 PM EST
+              Mon &ndash; Sat: 8:00 AM &ndash; 8:00 PM EST
             </span>
           </div>
           <p className="text-xs text-neutral-400">
-            100% Secure Checkout — Visa, MasterCard, PayPal, Apple Pay &amp; Affirm Financing.
+            100% Secure Checkout &mdash; Visa, MasterCard, PayPal, Apple Pay &amp; Affirm Financing.
           </p>
         </div>
       </div>
 
       {/* Bottom Copyright */}
       <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left text-xs text-neutral-500 gap-3 sm:gap-4">
-        <p>© {new Date().getFullYear()} Automobilic Auto Parts Store. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} Automobilic Auto Parts Store. All rights reserved.</p>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          <span>Privacy Policy</span>
-          <span>Terms &amp; Conditions</span>
+          <Link href="/privacy-policy" className="transition-colors hover:text-white">Privacy Policy</Link>
+          <Link href="/terms-and-conditions" className="transition-colors hover:text-white">Terms &amp; Conditions</Link>
           <span>Sitemap</span>
         </div>
       </div>
