@@ -12,8 +12,8 @@ interface NavItem {
 }
 
 const CATEGORY_LINKS = [
-  { label: 'Engines', href: '/parts?partType=engine' },
-  { label: 'Transmissions', href: '/parts?partType=transmission' },
+  { label: 'Engines', href: '/parts/engines' },
+  { label: 'Transmissions', href: '/parts/transmissions' },
   { label: 'All Categories', href: '/#categories' },
 ];
 

@@ -75,7 +75,7 @@ export default async function HomePage() {
                 </p>
                 <div className="mt-auto pt-5 flex flex-wrap items-center gap-2 sm:gap-2.5">
                   <Link
-                    href={`/parts?partType=${cat.slug}`}
+                    href={`/parts/${cat.slug === 'engine' ? 'engines' : 'transmissions'}`}
                     className="inline-flex items-center gap-2 rounded-md bg-white px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs font-extrabold text-neutral-900 transition-colors hover:bg-neutral-100 sm:text-sm"
                   >
                     Discover <span aria-hidden="true">&rarr;</span>

@@ -11,6 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: process.env.NEXT_PUBLIC_SITE_URL
+    ? new URL(process.env.NEXT_PUBLIC_SITE_URL)
+    : undefined,
   title: 'Automobilic — Auto Parts, Engines & Transmissions Store',
   description:
     'Shop OEM and aftermarket auto parts, complete engine assemblies, transmissions, and performance gear with guaranteed vehicle fitment.',

@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { partService } from '@/services/part.service';
+import { createPartsPath } from '@/lib/partSlug';
 import type { PartSearchOptions, PartType } from '@/types';
 
 const selectClassName =
@@ -145,15 +146,16 @@ export function VehicleSearch({ compact = false }: { compact?: boolean }) {
     if (!compact && (!make || !model || !year)) return;
 
     const params = new URLSearchParams();
-    if (make) params.set('make', make);
-    if (model) params.set('model', model);
-    if (year) params.set('year', year);
-    if (partType) params.set('partType', partType);
+    if (!partType && make) params.set('make', make);
+    if (!partType && model) params.set('model', model);
+    if (!partType && year) params.set('year', year);
     if (query.trim()) params.set('q', query.trim());
     if (condition) params.set('condition', condition);
     if (minPrice) params.set('minPrice', minPrice);
     if (maxPrice) params.set('maxPrice', maxPrice);
-    router.push(`/parts?${params.toString()}`);
+    const basePath = createPartsPath({ partType, make, model, year });
+    const queryString = params.toString();
+    router.push(queryString ? `${basePath}?${queryString}` : basePath);
   }
 
   function handleReset() {

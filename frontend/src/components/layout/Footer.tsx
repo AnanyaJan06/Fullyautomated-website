@@ -97,12 +97,12 @@ export function Footer() {
           <h4 className="text-white font-bold text-base mb-4">Top Auto Departments</h4>
           <ul className="space-y-2.5 text-sm text-neutral-400">
             <li>
-              <Link href="/parts?partType=engine" className="hover:text-white transition">
+              <Link href="/parts/engines" className="hover:text-white transition">
                 Complete Engine Assemblies &amp; Blocks
               </Link>
             </li>
             <li>
-              <Link href="/parts?partType=transmission" className="hover:text-white transition">
+              <Link href="/parts/transmissions" className="hover:text-white transition">
                 Automatic &amp; Manual Transmissions
               </Link>
             </li>

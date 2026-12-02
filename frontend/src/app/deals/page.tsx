@@ -217,7 +217,7 @@ export default async function DealsPage() {
                     </h3>
                   </div>
                   <Link
-                    href="/parts?partType=engine&sort=price-asc"
+                    href="/parts/engines?sort=price-asc"
                     className="text-xs font-extrabold text-neutral-900 hover:text-[#8a6b00] hover:underline"
                   >
                     See All Engine Deals &rarr;
@@ -248,7 +248,7 @@ export default async function DealsPage() {
                     </h3>
                   </div>
                   <Link
-                    href="/parts?partType=transmission&sort=price-asc"
+                    href="/parts/transmissions?sort=price-asc"
                     className="text-xs font-extrabold text-neutral-900 hover:text-[#8a6b00] hover:underline"
                   >
                     See All Transmission Deals &rarr;

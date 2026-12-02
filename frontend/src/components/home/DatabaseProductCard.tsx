@@ -2,6 +2,7 @@ import type { DatabasePart, PartType } from '@/types';
 import Link from 'next/link';
 import { AddToCartButton } from './AddToCartButton';
 import { PartImageGallery } from './PartImageGallery';
+import { createPartSlug } from '@/lib/partSlug';
 
 const GALLERY_BY_TYPE: Record<PartType, string[]> = {
   engine: [
@@ -49,7 +50,7 @@ export function DatabaseProductCard({
     ...templateImages.slice(0, startIndex),
     categoryImages[3],
   ];
-  const detailsHref = `/parts/${encodeURIComponent(product.id)}${detailsQuery}`;
+  const detailsHref = `/parts/${createPartSlug(product)}${detailsQuery}`;
 
   return (
     <article

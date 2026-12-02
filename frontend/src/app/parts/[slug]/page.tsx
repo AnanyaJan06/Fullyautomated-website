@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { PartImageGallery } from '@/components/home/PartImageGallery';
 import { PartInformationTabs } from '@/components/parts/PartInformationTabs';
@@ -9,9 +9,11 @@ import { ProductBenefits } from '@/components/parts/ProductBenefits';
 import { VehicleSearch } from '@/components/home/VehicleSearch';
 import { ApiError } from '@/lib/api';
 import { partService } from '@/services/part.service';
+import { createPartSlug, createPartsPath, getPartIdFromSlug } from '@/lib/partSlug';
+import type { PartType } from '@/types';
 
 type PartPageProps = {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
@@ -21,11 +23,12 @@ function getFirstSearchParam(value: string | string[] | undefined): string {
   return '';
 }
 
-const loadPart = cache(async (id: string) => {
-  if (!/^[a-f\d]{24}$/i.test(id)) notFound();
+const loadPart = cache(async (slug: string) => {
+  const partId = getPartIdFromSlug(slug);
+  if (!partId) notFound();
 
   try {
-    const { data } = await partService.getPartById(id);
+    const { data } = await partService.getPartById(partId);
     return data;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
@@ -34,26 +37,39 @@ const loadPart = cache(async (id: string) => {
 });
 
 export async function generateMetadata({ params }: PartPageProps): Promise<Metadata> {
-  const { id } = await params;
-  const part = await loadPart(id);
+  const { slug } = await params;
+  const part = await loadPart(slug);
   const fitment = [part.year, part.make, part.model].filter(Boolean).join(' ');
 
   return {
     title: `${part.part} | Automobilic`,
     description: `${part.part} for ${fitment}. Check fitment, product details, and current price at Automobilic.`,
+    alternates: { canonical: `/parts/${createPartSlug(part)}` },
   };
 }
 
 export default async function PartDetailsPage({ params, searchParams }: PartPageProps) {
-  const { id } = await params;
-  const part = await loadPart(id);
+  const { slug } = await params;
+  const part = await loadPart(slug);
   const query = searchParams ? await searchParams : {};
+  const canonicalSlug = createPartSlug(part);
+  if (slug !== canonicalSlug) {
+    const queryString = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (typeof value === 'string') queryString.set(key, value);
+      else if (Array.isArray(value)) value.forEach((item) => queryString.append(key, item));
+    }
+    const suffix = queryString.size ? `?${queryString.toString()}` : '';
+    redirect(`/parts/${canonicalSlug}${suffix}`);
+  }
   const fitment = [part.year, part.make, part.model].filter(Boolean).join(' ');
   const category = part.partType === 'transmission' ? 'Transmission' : 'Engine';
   const images = Array.isArray(part.images) ? part.images : [];
   const queryPartType = getFirstSearchParam(query.partType);
+  const breadcrumbPartType: PartType | '' =
+    queryPartType === 'engine' || queryPartType === 'transmission' ? queryPartType : '';
   const breadcrumbFilters = [
-    ['partType', queryPartType === 'engine' || queryPartType === 'transmission' ? queryPartType : ''],
+    ['partType', breadcrumbPartType],
     ['make', getFirstSearchParam(query.make)],
     ['model', getFirstSearchParam(query.model)],
     ['year', getFirstSearchParam(query.year)],
@@ -71,20 +87,32 @@ export default async function PartDetailsPage({ params, searchParams }: PartPage
               <span aria-hidden="true" className="text-neutral-300">/</span>
               <Link href="/parts" className="shrink-0 transition-colors hover:text-[#806000]">Shop</Link>
               <span aria-hidden="true" className="text-neutral-300">/</span>
-              <Link href={`/parts?partType=${queryPartType}`} className="shrink-0 font-semibold text-neutral-900 transition-colors hover:text-[#806000]">
-                {queryPartType === 'engine' ? 'Engines' : 'Transmissions'}
+              <Link href={createPartsPath({ partType: breadcrumbPartType as PartType })} className="shrink-0 font-semibold text-neutral-900 transition-colors hover:text-[#806000]">
+                {breadcrumbPartType === 'engine' ? 'Engines' : 'Transmissions'}
               </Link>
             </>
           ) : activeBreadcrumbFilters.length > 0 ? (
             activeBreadcrumbFilters.map(([key, value], index) => {
+              const prefixFilters = activeBreadcrumbFilters.slice(0, index + 1);
+              const prefixValue = (filterKey: string) =>
+                prefixFilters.find(([currentKey]) => currentKey === filterKey)?.[1] ?? '';
+              const path = createPartsPath({
+                partType: breadcrumbPartType,
+                make: prefixValue('make'),
+                model: prefixValue('model'),
+                year: prefixValue('year'),
+              });
               const params = new URLSearchParams();
-              for (const [filterKey, filterValue] of activeBreadcrumbFilters.slice(0, index + 1)) {
-                params.set(filterKey, filterValue);
+              if (!breadcrumbPartType) {
+                for (const [filterKey, filterValue] of prefixFilters) {
+                  if (filterKey !== 'partType') params.set(filterKey, filterValue);
+                }
               }
+              const href = params.size ? `${path}?${params.toString()}` : path;
               return (
                 <span key={key} className="contents">
                   <span aria-hidden="true" className="text-neutral-300">/</span>
-                  <Link href={`/parts?${params.toString()}`} className="shrink-0 lowercase transition-colors hover:text-[#806000]">
+                  <Link href={href} className="shrink-0 lowercase transition-colors hover:text-[#806000]">
                     {value}
                   </Link>
                 </span>

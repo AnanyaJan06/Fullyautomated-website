@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { DatabaseProductCard } from '@/components/home/DatabaseProductCard';
 import { partService } from '@/services/part.service';
+import { createPartsPath } from '@/lib/partSlug';
 import type {
   PartCondition,
   PartSearchOptions,
@@ -62,6 +64,7 @@ export function PartsListingClient({
   initialError = false,
   initialFilters,
 }: PartsListingClientProps) {
+  const router = useRouter();
   const [partType, setPartType] = useState<PartType | ''>(initialFilters?.partType ?? '');
   const [make, setMake] = useState(initialFilters?.make ?? '');
   const [model, setModel] = useState(initialFilters?.model ?? '');
@@ -160,6 +163,33 @@ export function PartsListingClient({
     }
   }
 
+  function updateListingUrl(
+    filters: CatalogFilters,
+    nextSort: PartSortOption,
+    nextPage: number
+  ) {
+    const path = createPartsPath({
+      partType: filters.partType,
+      make: filters.partType ? filters.make : undefined,
+      model: filters.partType ? filters.model : undefined,
+      year: filters.partType ? filters.year : undefined,
+    });
+    const params = new URLSearchParams();
+    if (!filters.partType) {
+      if (filters.make) params.set('make', filters.make);
+      if (filters.model) params.set('model', filters.model);
+      if (filters.year) params.set('year', filters.year);
+    }
+    if (filters.condition) params.set('condition', filters.condition);
+    if (filters.q.trim()) params.set('q', filters.q.trim());
+    if (filters.minPrice) params.set('minPrice', filters.minPrice);
+    if (filters.maxPrice) params.set('maxPrice', filters.maxPrice);
+    if (nextSort !== 'newest') params.set('sort', nextSort);
+    if (nextPage > 1) params.set('page', String(nextPage));
+    const queryString = params.toString();
+    router.push(queryString ? `${path}?${queryString}` : path, { scroll: false });
+  }
+
   // Only committed filters and pagination affect the catalog results.
   useEffect(() => {
     if (isFirstRender.current) {
@@ -183,8 +213,7 @@ export function PartsListingClient({
 
   function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setAppliedFilters((current) => ({
-      ...current,
+    const nextFilters: CatalogFilters = {
       partType,
       make,
       model,
@@ -193,8 +222,10 @@ export function PartsListingClient({
       q,
       minPrice,
       maxPrice,
-    }));
+    };
+    setAppliedFilters(nextFilters);
     setPage(1);
+    updateListingUrl(nextFilters, appliedSort, 1);
     setMobileFiltersOpen(false);
   }
 
@@ -207,6 +238,13 @@ export function PartsListingClient({
     setQ('');
     setMinPrice('');
     setMaxPrice('');
+    const emptyFilters: CatalogFilters = {
+      partType: '', make: '', model: '', year: '', condition: '', q: '', minPrice: '', maxPrice: '',
+    };
+    setAppliedFilters(emptyFilters);
+    setAppliedSort('newest');
+    setPage(1);
+    updateListingUrl(emptyFilters, 'newest', 1);
     setOptions((prev) => ({ ...prev, models: [], years: [] }));
   }
 
@@ -289,15 +327,27 @@ export function PartsListingClient({
           ) : breadcrumbFilters.length > 0 ? (
             <>
               {breadcrumbFilters.map(([key, value], index) => {
+                const prefixFilters = breadcrumbFilters.slice(0, index + 1);
+                const prefixValue = (filterKey: string) =>
+                  prefixFilters.find(([currentKey]) => currentKey === filterKey)?.[1] ?? '';
+                const path = createPartsPath({
+                  partType: appliedFilters.partType,
+                  make: prefixValue('make'),
+                  model: prefixValue('model'),
+                  year: prefixValue('year'),
+                });
                 const params = new URLSearchParams();
-                for (const [filterKey, filterValue] of breadcrumbFilters.slice(0, index + 1)) {
-                  params.set(filterKey, filterValue);
+                if (!appliedFilters.partType) {
+                  for (const [filterKey, filterValue] of prefixFilters) {
+                    if (filterKey !== 'partType') params.set(filterKey, filterValue);
+                  }
                 }
+                const href = params.size ? `${path}?${params.toString()}` : path;
                 return (
                   <span key={key} className="contents">
                     <span aria-hidden="true">/</span>
                     <Link
-                      href={`/parts?${params.toString()}`}
+                      href={href}
                       className={`transition-colors hover:text-[#806000] ${
                         index === breadcrumbFilters.length - 1
                           ? 'font-semibold text-neutral-900'
@@ -358,6 +408,7 @@ export function PartsListingClient({
                     setSort(nextSort);
                     setAppliedSort(nextSort);
                     setPage(1);
+                    updateListingUrl(appliedFilters, nextSort, 1);
                   }}
                   className="max-w-44 cursor-pointer appearance-none bg-transparent py-0.5 pr-5 text-xs font-bold text-neutral-900 outline-none transition hover:text-[#806000] focus:text-[#806000]"
                 >
@@ -644,7 +695,11 @@ export function PartsListingClient({
                   <button
                     type="button"
                     disabled={isLoading || result.pagination.page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    onClick={() => {
+                      const nextPage = Math.max(1, page - 1);
+                      setPage(nextPage);
+                      updateListingUrl(appliedFilters, appliedSort, nextPage);
+                    }}
                     className="min-h-[40px] rounded-xl border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     &larr; Previous
@@ -655,7 +710,11 @@ export function PartsListingClient({
                   <button
                     type="button"
                     disabled={isLoading || !result.pagination.hasNextPage}
-                    onClick={() => setPage((p) => p + 1)}
+                    onClick={() => {
+                      const nextPage = page + 1;
+                      setPage(nextPage);
+                      updateListingUrl(appliedFilters, appliedSort, nextPage);
+                    }}
                     className="min-h-[40px] rounded-xl border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next &rarr;
