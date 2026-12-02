@@ -77,33 +77,27 @@ const POLICY_SECTIONS = [
 
 export default function ReturnRefundPolicyPage() {
   return (
-    <main className="min-h-[75vh] bg-neutral-50/70 pb-16">
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs font-medium text-neutral-500">
+    <main className="min-h-[75vh] bg-white pb-16">
+      <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-10">
+        <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-xs font-medium text-neutral-500">
           <Link href="/" className="transition-colors hover:text-[#806000]">Home</Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="font-semibold text-neutral-900">Return/Refund Policy</span>
         </nav>
 
-        <header className="rounded-2xl bg-neutral-950 px-5 py-8 text-white shadow-sm sm:px-9 sm:py-10">
-          <span className="inline-flex rounded-md bg-[#facc15] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-neutral-950">
-            Customer information
-          </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Return/Refund Policy</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-neutral-300 sm:text-base">
+        <header className="mx-auto mb-16 max-w-3xl text-center sm:mb-20">
+          <h1 className="text-3xl font-black uppercase tracking-tight text-neutral-950 sm:text-4xl lg:text-5xl">Return/Refund Policy</h1>
+          <p className="mx-auto mt-4 max-w-3xl text-sm leading-6 text-neutral-600 sm:text-base">
             Please read this policy carefully before making a purchase from Automobilic. It explains the procedures and conditions for returning items and requesting refunds.
           </p>
         </header>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-16 gap-y-16 md:grid-cols-2 lg:gap-x-24 lg:gap-y-20 xl:gap-x-28 xl:gap-y-24">
           {POLICY_SECTIONS.map((section, index) => (
-            <section key={section.title} className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="mb-4 flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#facc15] text-sm font-black text-neutral-950">
-                  {index + 1}
-                </span>
-                <h2 className="text-base font-extrabold text-neutral-950">{section.title}</h2>
-              </div>
+            <section key={section.title} className="scroll-mt-24">
+              <h2 className="mb-6 border-b border-neutral-200 pb-3 text-lg font-extrabold uppercase tracking-tight text-neutral-950 sm:text-xl">
+                <span className="mr-2 text-[#9b7800]">{String(index + 1).padStart(2, '0')}.</span>{section.title}
+              </h2>
               <ul className="space-y-3 text-sm leading-6 text-neutral-600">
                 {section.items.map((item) => (
                   <li key={item} className="flex gap-2.5">
@@ -116,7 +110,7 @@ export default function ReturnRefundPolicyPage() {
           ))}
         </div>
 
-        <aside className="mt-6 rounded-xl border border-[#ead36e] bg-[#fffbea] p-5 text-sm leading-6 text-neutral-700 sm:p-6">
+        <aside className="mt-16 border-t border-neutral-200 pt-6 text-center text-sm leading-6 text-neutral-600">
           <h2 className="font-bold text-neutral-950">Need help with a return?</h2>
           <p className="mt-1">
             If you have questions about this policy, contact our customer service team at{' '}

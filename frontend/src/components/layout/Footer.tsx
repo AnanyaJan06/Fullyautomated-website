@@ -61,11 +61,6 @@ export function Footer() {
           <h4 className="text-white font-bold text-base mb-4">Customer Service</h4>
           <ul className="space-y-2.5 text-sm text-neutral-400">
             <li>
-              <Link href="/faq" className="hover:text-white transition">
-                Help Center &amp; FAQs
-              </Link>
-            </li>
-            <li>
               <Link href="/return-refund-policy" className="hover:text-white transition">
                 Return/Refund Policy
               </Link>
@@ -83,6 +78,11 @@ export function Footer() {
             <li>
               <Link href="/terms-and-conditions" className="hover:text-white transition">
                 Terms and Conditions
+              </Link>
+            </li>
+            <li>
+              <Link href="/faq" className="hover:text-white transition">
+                Help Center &amp; FAQs
               </Link>
             </li>
           </ul>

@@ -3,111 +3,104 @@ import Link from 'next/link';
 import { FaqAccordion } from '@/components/faq/FaqAccordion';
 
 export const metadata: Metadata = {
-  title: 'Help Center & FAQs | Automobilic Auto Parts',
+  title: 'Frequently Asked Questions | Automobilic Auto Parts',
   description:
-    'Frequently asked questions about VIN fitment verification, engine & transmission warranties, core returns, and freight shipping.',
+    'Answers about ordering auto parts, vehicle fitment, shipping, delivery, returns, and warranties from Automobilic.',
 };
 
 interface FaqCategory {
   id: string;
-  badge: string;
   title: string;
-  description: string;
-  items: {
-    question: string;
-    answer: string;
-  }[];
+  items: { question: string; answer: string }[];
 }
 
 const FAQ_CATEGORIES: FaqCategory[] = [
   {
-    id: 'fitment-vin',
-    badge: 'FITMENT & COMPATIBILITY',
-    title: 'VIN & Vehicle Fitment Verification',
-    description:
-      'How we make sure every engine or transmission matches your exact vehicle specification.',
+    id: 'orders',
+    title: 'Order & Payment',
     items: [
       {
-        question: 'How do you guarantee a part will fit my vehicle?',
+        question: 'How long does it take to process my order?',
         answer:
-          'Every engine and transmission order is cross-checked against OEM interchange databases using your vehicle Year, Make, Model, and 17-digit VIN. If a mismatch is detected before dispatch, our ASE specialists contact you immediately to confirm the exact sub-model or engine code.',
+          'Please allow up to 48 working hours for order processing and part preparation before shipment. Delivery estimates depend on the item, carrier, and destination.',
       },
       {
-        question: 'Where can I find my 17-digit VIN?',
+        question: 'Can I cancel or change an order?',
         answer:
-          'Your 17-digit Vehicle Identification Number (VIN) is located on the driver-side dashboard (visible through the lower corner of the windshield), on the driver-side door jamb sticker, or on your vehicle registration and insurance documents.',
+          'Contact our team as soon as possible if you need to change or cancel an order. Cancellations after placement may be subject to the restocking terms in our Return/Refund Policy. Once an order has shipped, cancellation may no longer be possible.',
       },
       {
-        question: 'What is the difference between New, Refurbished, and Used parts?',
+        question: 'Which payment methods do you accept?',
         answer:
-          'New parts are factory-fresh OEM or certified aftermarket units with zero miles. Refurbished (remanufactured) assemblies are torn down, machined to OEM tolerances, and rebuilt with new bearings, seals, and gaskets. Used assemblies are low-mileage OEM units inspected and compression/pressure tested prior to shipping.',
+          'Available payment options are shown during checkout. They may include Visa, MasterCard, PayPal, Apple Pay, and Affirm.',
       },
     ],
   },
   {
     id: 'shipping-freight',
-    badge: 'LOGISTICS & DELIVERY',
-    title: 'Freight Shipping & Order Tracking',
-    description:
-      'Everything you need to know about palletized engine and transmission delivery.',
+    title: 'Shipping & Delivery',
     items: [
       {
-        question: 'How long does shipping take for engines and transmissions?',
+        question: 'When should I expect my order?',
         answer:
-          'Most in-stock engines and transmissions ship within 1â€“2 business days via LTL freight carrier and arrive within 3â€“7 business days depending on your location. You will receive a freight PRO tracking number as soon as your pallet leaves our warehouse.',
+          'Freight orders generally take 7–10 business days. After carrier pickup, the estimated arrival time is usually 5–7 days, depending on the delivery location. We will share updates if an order is delayed.',
       },
       {
-        question: 'What is the difference between Commercial and Residential delivery?',
+        question: 'Is standard shipping free?',
         answer:
-          'Commercial delivery ships directly to an auto repair shop or business address equipped with a loading dock or forklift. Residential delivery includes a liftgate-equipped freight truck so the driver can safely lower the pallet to ground level at your home garage.',
+          'Shipping options and any applicable charges are shown in your cart before checkout. Our Shipping & Delivery Policy explains US standard shipping, freight delivery, and international shipping arrangements.',
       },
       {
-        question: 'What should I inspect when my freight shipment arrives?',
+        question: 'Do freight deliveries need a commercial address?',
         answer:
-          'Before signing the Bill of Lading (BOL), inspect the pallet and crate for any visible exterior damage and verify the part tag matches your invoice. If you notice any transit damage, note it clearly on the driverâ€™s delivery receipt and contact our support team within 24 hours.',
+          'Large freight shipments may require a commercial address accessible to a semi-truck and equipment such as a forklift for unloading. Residential delivery charges may apply to home addresses.',
+      },
+      {
+        question: 'What should I do if my delivery is damaged?',
+        answer:
+          'Inspect the packages when they arrive. If a part is damaged, refuse the package and ask the carrier to return it, then contact our support team promptly.',
       },
     ],
   },
   {
-    id: 'warranty-core',
-    badge: 'COVERAGE & RETURNS',
-    title: 'Warranty Plans & Core Returns',
-    description:
-      'Details on warranty protection, 30-day returns, and core exchange refunds.',
+    id: 'fitment-vin',
+    title: 'Parts & Fitment',
     items: [
       {
-        question: 'What warranty plans are available on engines and transmissions?',
+        question: 'How can I check whether a part fits my vehicle?',
         answer:
-          'All catalog assemblies include our Standard Warranty at no extra cost. During checkout in your Cart, you can also upgrade to our Extended 3-Year Protection Plan or Lifetime Pro Coverage for long-term peace of mind.',
+          'Use the vehicle filters and fitment details on the product page to check the listed year, make, and model. Engine and transmission configurations can vary, so contact our team with your VIN if you need help confirming a match.',
       },
       {
-        question: 'How does the core charge and core return refund work?',
+        question: 'Where can I find my VIN?',
         answer:
-          'Some remanufactured engines and transmissions carry a refundable core deposit. Simply drain all fluids from your original unit, place it on the shipping pallet your replacement arrived on, and schedule a pickup within 30 days. Once inspected, your core deposit is refunded in full.',
+          'Your 17-character VIN is commonly printed on the driver-side dashboard near the windshield, on the driver-side door-jamb label, and on vehicle registration or insurance documents.',
       },
       {
-        question: 'What is your 30-day return policy?',
+        question: 'Are accessories included with an engine or transmission?',
         answer:
-          'Uninstalled parts in their original shipping condition may be returned within 30 days of delivery. If an incorrect part was sent due to our error, we cover 100% of return freight costs and ship the correct replacement immediately.',
+          'Included components can vary by listing. Review the product description and warranty terms carefully; some accessories and high-wear components are excluded from warranty coverage.',
       },
     ],
   },
   {
-    id: 'payment-orders',
-    badge: 'BILLING & ACCOUNTS',
-    title: 'Orders, Pricing & Mechanic Accounts',
-    description:
-      'Payment options, commercial repair shop accounts, and tax-exempt purchasing.',
+    id: 'returns-warranty',
+    title: 'Returns, Warranty & Refunds',
     items: [
       {
-        question: 'Which payment methods do you accept?',
+        question: 'How do I start a return?',
         answer:
-          'We accept Visa, MasterCard, American Express, PayPal, Apple Pay, ACH wire transfers for commercial orders, and flexible monthly financing through Affirm.',
+          'Contact customer service and obtain a Return Merchandise Authorization (RMA) before sending anything back. Returned items must be the original part shipped and must not have been modified or disassembled for testing.',
       },
       {
-        question: 'Do you offer discounts for repair shops and fleet managers?',
+        question: 'When will I receive my refund?',
         answer:
-          'Yes! When you register an account on our Sign Up page, choose "Mechanic Shop" or "Fleet" as your account type to unlock priority freight scheduling, dedicated specialist support, and volume pricing.',
+          'Refunds or replacements are issued after the returned part is received and inspected. Original shipping costs are non-refundable. See our Return/Refund Policy for the complete process and conditions.',
+      },
+      {
+        question: 'How long is the standard warranty?',
+        answer:
+          'The standard warranty period is 30 days from delivery. The part must be installed within 10 business days of delivery to qualify. Coverage exclusions vary by part type; review the Return/Refund Policy for details.',
       },
     ],
   },
@@ -115,38 +108,20 @@ const FAQ_CATEGORIES: FaqCategory[] = [
 
 export default function FaqPage() {
   return (
-    <main className="min-h-[75vh] pb-16">
-      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        {/* Breadcrumb */}
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-5 flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-500"
-        >
-          <Link href="/" className="transition-colors hover:text-[#8a6b00]">
-            Home
-          </Link>
-          <span>/</span>
-          <span className="font-semibold text-neutral-900">FAQ</span>
+    <main className="min-h-[75vh] bg-white pb-16">
+      <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 sm:py-12 lg:px-10">
+        <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-xs font-medium text-neutral-500">
+          <Link href="/" className="transition-colors hover:text-[#806000]">Home</Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="font-semibold text-neutral-900">FAQ</span>
         </nav>
 
-        {/* Hero Header */}
-        <section className="animate-fade-up rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-10">
-          <div className="flex flex-col gap-5 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center rounded-md bg-[#facc15] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-neutral-950">
-                Automobilic Knowledge Base
-              </span>
-              <h1 className="mt-3 text-2xl font-black tracking-tight text-neutral-900 min-[380px]:text-3xl sm:text-4xl">
-                Frequently Asked Questions
-              </h1>
-              <p className="mt-2 text-sm leading-6 text-neutral-600 sm:text-base">
-                Quick answers to common questions about vehicle fitment, LTL freight shipping, warranty plans, and core returns.
-              </p>
-            </div>
-          </div>
-        </section>
+        <header className="mx-auto mb-16 max-w-3xl text-center sm:mb-20">
+          <h1 className="text-3xl font-black uppercase tracking-tight text-neutral-950 sm:text-4xl lg:text-5xl">
+            Frequently Asked Questions
+          </h1>
+        </header>
 
-        {/* FAQ Category Sections */}
         <FaqAccordion categories={FAQ_CATEGORIES} />
       </div>
     </main>

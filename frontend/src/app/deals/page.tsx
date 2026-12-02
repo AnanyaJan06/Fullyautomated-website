@@ -38,7 +38,7 @@ const PROMO_HIGHLIGHTS = [
     description:
       'Return your old engine block or transmission core within 30 days using our prepaid freight label.',
     code: 'CORE150',
-    href: '/faq#warranty-core',
+    href: '/faq#returns-warranty',
     cta: 'How Core Returns Work',
     accent: 'border-neutral-200 bg-white',
   },
