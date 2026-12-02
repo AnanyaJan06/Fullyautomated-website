@@ -4,6 +4,8 @@ import { partService } from '@/services/part.service';
 import { createPartsPath, slugify } from '@/lib/partSlug';
 import type { PartType } from '@/types';
 import { PartsRoutePage } from '@/components/parts/PartsRoutePage';
+import PartDetailsPage from '@/components/parts/PartDetailsPage';
+import { generatePartMetadata } from '@/lib/partDetails';
 
 async function resolveFitment(
   partType: PartType,
@@ -36,6 +38,7 @@ export async function generateFitmentMetadata(
   partType: PartType,
   segments: string[]
 ): Promise<Metadata> {
+  if (segments.length === 4) return generatePartMetadata(segments[3]);
   const fitment = await resolveFitment(partType, segments);
   const label = [fitment.year, fitment.make, fitment.model].filter(Boolean).join(' ');
   const category = partType === 'engine' ? 'Engines' : 'Transmissions';
@@ -57,6 +60,14 @@ export async function PartsFitmentRoutePage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { fitment: segments } = await params;
+  if (segments.length === 4) {
+    return (
+      <PartDetailsPage
+        slug={segments[3]}
+        pathname={`/parts/${partType === 'engine' ? 'engines' : 'transmissions'}/${segments.slice(0, 3).join('/')}`}
+      />
+    );
+  }
   const pathFilters = await resolveFitment(partType, segments);
 
   return (

@@ -27,9 +27,19 @@ export function createPartsPath(filters: {
   return segments.length ? `/parts/${segments.join('/')}` : '/parts';
 }
 
-export function createPartSlug(part: Pick<DatabasePart, 'id' | 'part' | 'year'>): string {
-  const name = slugify(`${part.part} ${part.year}`) || 'auto-part';
+export function createPartSlug(part: Pick<DatabasePart, 'id' | 'part'>): string {
+  const name = slugify(part.part) || 'auto-part';
   return `${name}--${part.id}`;
+}
+
+export function createPartDetailsPath(part: Pick<DatabasePart, 'id' | 'part' | 'partType' | 'make' | 'model' | 'year'>): string {
+  const basePath = createPartsPath({
+    partType: part.partType,
+    make: part.make,
+    model: part.model,
+    year: String(part.year),
+  });
+  return `${basePath}/${createPartSlug(part)}`;
 }
 
 export function getPartIdFromSlug(slug: string): string | null {

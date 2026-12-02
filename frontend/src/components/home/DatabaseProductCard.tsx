@@ -2,7 +2,7 @@ import type { DatabasePart, PartType } from '@/types';
 import Link from 'next/link';
 import { AddToCartButton } from './AddToCartButton';
 import { PartImageGallery } from './PartImageGallery';
-import { createPartSlug } from '@/lib/partSlug';
+import { createPartDetailsPath } from '@/lib/partSlug';
 
 const GALLERY_BY_TYPE: Record<PartType, string[]> = {
   engine: [
@@ -32,13 +32,11 @@ export function DatabaseProductCard({
   listingImage = false,
   cardVariant = 'default',
   priceButtonStyle,
-  detailsQuery = '',
 }: {
   product: DatabasePart;
   listingImage?: boolean;
   cardVariant?: 'default' | 'neutral';
   priceButtonStyle?: 'yellow' | 'neutral';
-  detailsQuery?: string;
 }) {
   const fitment = [product.year, product.make, product.model].filter(Boolean).join(' ');
   const category = product.partType === 'transmission' ? 'Transmission' : 'Engine';
@@ -50,7 +48,7 @@ export function DatabaseProductCard({
     ...templateImages.slice(0, startIndex),
     categoryImages[3],
   ];
-  const detailsHref = `/parts/${createPartSlug(product)}${detailsQuery}`;
+  const detailsHref = createPartDetailsPath(product);
 
   return (
     <article

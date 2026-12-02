@@ -295,18 +295,6 @@ export function PartsListingClient({
   const isCategoryOnlyPath = Boolean(
     appliedFilters.partType && !appliedFilters.make && !appliedFilters.model && !appliedFilters.year
   );
-  const productQuery = new URLSearchParams();
-  for (const [key, value] of [
-    ...pathFilters,
-    ['condition', appliedFilters.condition],
-    ['q', appliedFilters.q],
-    ['minPrice', appliedFilters.minPrice],
-    ['maxPrice', appliedFilters.maxPrice],
-  ] as const) {
-    if (value) productQuery.set(key, value);
-  }
-  const detailsQuery = productQuery.size ? `?${productQuery.toString()}` : '';
-
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Breadcrumb & Page Header */}
@@ -682,7 +670,7 @@ export function PartsListingClient({
             <>
               <div className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {parts.map((product) => (
-                  <DatabaseProductCard key={product.id} product={product} listingImage cardVariant="neutral" priceButtonStyle="neutral" detailsQuery={detailsQuery} />
+                  <DatabaseProductCard key={product.id} product={product} listingImage cardVariant="neutral" priceButtonStyle="neutral" />
                 ))}
               </div>
 
@@ -748,7 +736,7 @@ export function PartsListingClient({
                   </h4>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {result.suggestions.map((item) => (
-                      <DatabaseProductCard key={item.id} product={item} listingImage cardVariant="neutral" priceButtonStyle="neutral" detailsQuery={detailsQuery} />
+                      <DatabaseProductCard key={item.id} product={item} listingImage cardVariant="neutral" priceButtonStyle="neutral" />
                     ))}
                   </div>
                 </div>
