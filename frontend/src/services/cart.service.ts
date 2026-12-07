@@ -4,6 +4,7 @@ import type {
   AddCartItemPayload,
   ApiResponse,
   CartData,
+  CustomerInfo,
   WarrantyPlanType,
 } from '@/types';
 
@@ -17,7 +18,7 @@ function notifyCartChange() {
   }
 }
 
-function getOrCreateSessionId(): string {
+export function getOrCreateCartSessionId(): string {
   if (typeof window === 'undefined') return 'server_session';
   let sessionId = localStorage.getItem(CART_SESSION_KEY);
   if (!sessionId) {
@@ -27,9 +28,9 @@ function getOrCreateSessionId(): string {
   return sessionId;
 }
 
-function buildCartHeaders(): Record<string, string> {
+export function buildCartHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
-    'x-cart-session-id': getOrCreateSessionId(),
+    'x-cart-session-id': getOrCreateCartSessionId(),
   };
   const token = authService.getToken();
   if (token) {
@@ -38,14 +39,14 @@ function buildCartHeaders(): Record<string, string> {
   return headers;
 }
 
-function saveCartCache(cart: CartData) {
+export function saveCartCache(cart: CartData) {
   if (typeof window === 'undefined') return;
   localStorage.setItem(CART_CACHE_KEY, JSON.stringify(cart));
   notifyCartChange();
 }
 
 export const cartService = {
-  getSessionId: getOrCreateSessionId,
+  getSessionId: getOrCreateCartSessionId,
 
   getCachedCart(): CartData | null {
     if (typeof window === 'undefined') return null;
@@ -59,7 +60,7 @@ export const cartService = {
   },
 
   async getCart(): Promise<CartData> {
-    const sessionId = getOrCreateSessionId();
+    const sessionId = getOrCreateCartSessionId();
     const res = await apiFetcher<ApiResponse<{ cart: CartData }>>(
       `/cart?sessionId=${encodeURIComponent(sessionId)}`,
       {
@@ -72,7 +73,7 @@ export const cartService = {
   },
 
   async addItem(payload: AddCartItemPayload): Promise<CartData> {
-    const sessionId = getOrCreateSessionId();
+    const sessionId = getOrCreateCartSessionId();
     const res = await apiFetcher<ApiResponse<{ cart: CartData }>>('/cart/items', {
       method: 'POST',
       headers: buildCartHeaders(),
@@ -89,7 +90,7 @@ export const cartService = {
     partId: string,
     payload: { quantity?: number; vin?: string; warrantyPlan?: WarrantyPlanType }
   ): Promise<CartData> {
-    const sessionId = getOrCreateSessionId();
+    const sessionId = getOrCreateCartSessionId();
     const res = await apiFetcher<ApiResponse<{ cart: CartData }>>(
       `/cart/items/${encodeURIComponent(partId)}`,
       {
@@ -108,8 +109,9 @@ export const cartService = {
   async updateSettings(payload: {
     shippingType?: 'commercial' | 'residential';
     customerVin?: string;
+    customerInfo?: Partial<CustomerInfo>;
   }): Promise<CartData> {
-    const sessionId = getOrCreateSessionId();
+    const sessionId = getOrCreateCartSessionId();
     const res = await apiFetcher<ApiResponse<{ cart: CartData }>>('/cart/settings', {
       method: 'PATCH',
       headers: buildCartHeaders(),
@@ -122,8 +124,22 @@ export const cartService = {
     return res.data.cart;
   },
 
+  async updateCustomerInfo(customerInfo: CustomerInfo): Promise<CartData> {
+    const sessionId = getOrCreateCartSessionId();
+    const res = await apiFetcher<ApiResponse<{ cart: CartData }>>('/cart/customer', {
+      method: 'PATCH',
+      headers: buildCartHeaders(),
+      body: JSON.stringify({
+        customerInfo,
+        sessionId,
+      }),
+    });
+    saveCartCache(res.data.cart);
+    return res.data.cart;
+  },
+
   async removeItem(partId: string): Promise<CartData> {
-    const sessionId = getOrCreateSessionId();
+    const sessionId = getOrCreateCartSessionId();
     const res = await apiFetcher<ApiResponse<{ cart: CartData }>>(
       `/cart/items/${encodeURIComponent(partId)}?sessionId=${encodeURIComponent(sessionId)}`,
       {
@@ -136,7 +152,7 @@ export const cartService = {
   },
 
   async clearCart(): Promise<CartData> {
-    const sessionId = getOrCreateSessionId();
+    const sessionId = getOrCreateCartSessionId();
     const res = await apiFetcher<ApiResponse<{ cart: CartData }>>(
       `/cart?sessionId=${encodeURIComponent(sessionId)}`,
       {

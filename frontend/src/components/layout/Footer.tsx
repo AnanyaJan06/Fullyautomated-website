@@ -117,6 +117,11 @@ export function Footer() {
                 Shopping Cart &amp; Order Summary
               </Link>
             </li>
+            <li>
+              <Link href="/checkout" className="hover:text-white transition">
+                Secure Checkout
+              </Link>
+            </li>
           </ul>
         </div>
 
