@@ -1,9 +1,23 @@
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
-import { Cart, CartDocument, ICartItem, WarrantyPlanType } from '../models/Cart.model';
+import {
+  Cart,
+  CartDocument,
+  CustomerAccountType,
+  ICartCustomerInfo,
+  ICartItem,
+  WarrantyPlanType,
+} from '../models/Cart.model';
 import { Part, PartCondition } from '../models/Part.model';
 import { ApiResponse } from '../utils/ApiResponse';
 import { verifyJwt } from '../utils/token';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_ACCOUNT_TYPES: CustomerAccountType[] = [
+  'enthusiast',
+  'mechanic_shop',
+  'fleet',
+];
 
 const WARRANTY_PRICES: Record<WarrantyPlanType, number> = {
   standard: 0,
@@ -18,7 +32,31 @@ function getWarrantyPrice(plan?: string): { plan: WarrantyPlanType; price: numbe
   return { plan: 'standard', price: 0 };
 }
 
-function resolveIdentifiers(req: Request): { userId?: string; sessionId: string } {
+function cleanString(value: unknown, maxLength = 200): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, maxLength);
+}
+
+function sanitizeCustomerInfo(input: unknown): ICartCustomerInfo | null {
+  if (!input || typeof input !== 'object') return null;
+  const raw = input as Record<string, unknown>;
+  const accountType = ALLOWED_ACCOUNT_TYPES.includes(raw.accountType as CustomerAccountType)
+    ? (raw.accountType as CustomerAccountType)
+    : 'enthusiast';
+
+  return {
+    firstName: cleanString(raw.firstName, 80),
+    lastName: cleanString(raw.lastName, 80),
+    email: cleanString(raw.email, 160).toLowerCase(),
+    phone: cleanString(raw.phone, 40),
+    alternatePhone: cleanString(raw.alternatePhone, 40),
+    companyName: cleanString(raw.companyName, 120),
+    accountType,
+    orderNotes: cleanString(raw.orderNotes, 1000),
+  };
+}
+
+export function resolveCartIdentifiers(req: Request): { userId?: string; sessionId: string } {
   let userId: string | undefined;
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -37,12 +75,13 @@ function resolveIdentifiers(req: Request): { userId?: string; sessionId: string 
   const bodySession =
     req.body && typeof req.body.sessionId === 'string' ? req.body.sessionId.trim() : '';
 
-  const sessionId = headerSession || querySession || bodySession || (userId ? `user_${userId}` : 'guest_default');
+  const sessionId =
+    headerSession || querySession || bodySession || (userId ? `user_${userId}` : 'guest_default');
   return { userId, sessionId };
 }
 
-async function findOrCreateCart(req: Request): Promise<CartDocument> {
-  const { userId, sessionId } = resolveIdentifiers(req);
+export async function findOrCreateCart(req: Request): Promise<CartDocument> {
+  const { userId, sessionId } = resolveCartIdentifiers(req);
 
   let cart: CartDocument | null = null;
   if (userId) {
@@ -68,10 +107,11 @@ async function findOrCreateCart(req: Request): Promise<CartDocument> {
   return cart;
 }
 
-function serializeCart(cart: CartDocument) {
+export function serializeCart(cart: CartDocument) {
   const items = cart.items.map((item) => ({
     partId: item.partId,
     part: item.part,
+    partType: item.partType || '',
     sku: item.sku || `GU-${item.partId.slice(-6).toUpperCase()}`,
     make: item.make || '',
     model: item.model || '',
@@ -85,7 +125,7 @@ function serializeCart(cart: CartDocument) {
     vin: item.vin || '',
     warrantyPlan: item.warrantyPlan || 'standard',
     warrantyPrice: Number(item.warrantyPrice || 0),
-    lineSubtotal: Number((item.price + (item.warrantyPrice || 0)) * item.quantity),
+    lineSubtotal: Number(((item.price + (item.warrantyPrice || 0)) * item.quantity).toFixed(2)),
   }));
 
   const totalQuantity = items.reduce((acc, item) => acc + item.quantity, 0);
@@ -99,12 +139,26 @@ function serializeCart(cart: CartDocument) {
     items.length === 0 ? 0 : cart.shippingType === 'residential' ? 49 : 0;
   const grandTotal = Number((partsSubtotal + warrantyTotal + shippingCost).toFixed(2));
 
+  const customerInfo = cart.customerInfo
+    ? {
+        firstName: cart.customerInfo.firstName || '',
+        lastName: cart.customerInfo.lastName || '',
+        email: cart.customerInfo.email || '',
+        phone: cart.customerInfo.phone || '',
+        alternatePhone: cart.customerInfo.alternatePhone || '',
+        companyName: cart.customerInfo.companyName || '',
+        accountType: cart.customerInfo.accountType || 'enthusiast',
+        orderNotes: cart.customerInfo.orderNotes || '',
+      }
+    : null;
+
   return {
     id: String(cart._id),
     sessionId: cart.sessionId,
     userId: cart.userId ? String(cart.userId) : null,
     shippingType: cart.shippingType || 'commercial',
     customerVin: cart.customerVin || '',
+    customerInfo,
     items,
     summary: {
       totalQuantity,
@@ -140,6 +194,7 @@ export const addItemToCart = async (
     const {
       partId,
       part,
+      partType,
       sku,
       make,
       model,
@@ -165,13 +220,13 @@ export const addItemToCart = async (
 
     let itemData: Omit<ICartItem, 'quantity'> | null = null;
 
-    // If partId is a MongoDB ObjectId, try to load authoritative details from the database parts collection
     if (mongoose.Types.ObjectId.isValid(partId)) {
       const dbPart = await Part.findById(partId);
       if (dbPart) {
         itemData = {
           partId: String(dbPart._id),
           part: dbPart.part,
+          partType: dbPart.partType || (typeof partType === 'string' ? partType.trim() : ''),
           sku: sku || `DB-${String(dbPart._id).slice(-6).toUpperCase()}`,
           make: dbPart.make,
           model: dbPart.model,
@@ -188,9 +243,13 @@ export const addItemToCart = async (
       }
     }
 
-    // Fallback to payload fields (for catalog products or custom items)
     if (!itemData) {
-      if (!part || typeof part !== 'string' || typeof Number(price) !== 'number' || Number.isNaN(Number(price))) {
+      if (
+        !part ||
+        typeof part !== 'string' ||
+        typeof Number(price) !== 'number' ||
+        Number.isNaN(Number(price))
+      ) {
         ApiResponse.error(res, 'Valid part name and price are required.', 400);
         return;
       }
@@ -201,7 +260,11 @@ export const addItemToCart = async (
       itemData = {
         partId: partId.trim(),
         part: part.trim(),
-        sku: typeof sku === 'string' && sku.trim() ? sku.trim() : `GU-${partId.trim().toUpperCase()}`,
+        partType: typeof partType === 'string' ? partType.trim() : '',
+        sku:
+          typeof sku === 'string' && sku.trim()
+            ? sku.trim()
+            : `GU-${partId.trim().toUpperCase()}`,
         make: typeof make === 'string' ? make.trim() : '',
         model: typeof model === 'string' ? model.trim() : '',
         year: year ? Number(year) : undefined,
@@ -299,7 +362,7 @@ export const updateCartSettings = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { shippingType, customerVin } = req.body ?? {};
+    const { shippingType, customerVin, customerInfo } = req.body ?? {};
     const cart = await findOrCreateCart(req);
 
     if (shippingType === 'commercial' || shippingType === 'residential') {
@@ -308,9 +371,67 @@ export const updateCartSettings = async (
     if (typeof customerVin === 'string') {
       cart.customerVin = customerVin.trim().toUpperCase();
     }
+    if (customerInfo && typeof customerInfo === 'object') {
+      const cleaned = sanitizeCustomerInfo(customerInfo);
+      if (cleaned) {
+        if (cleaned.email && !EMAIL_REGEX.test(cleaned.email)) {
+          ApiResponse.error(res, 'Please enter a valid customer email address.', 400);
+          return;
+        }
+        cart.customerInfo = {
+          ...(cart.customerInfo || {}),
+          ...cleaned,
+        };
+      }
+    }
 
     await cart.save();
     ApiResponse.success(res, { cart: serializeCart(cart) }, 'Cart preferences updated.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateCartCustomer = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const payload = req.body?.customerInfo ?? req.body;
+    const cleaned = sanitizeCustomerInfo(payload);
+
+    if (!cleaned) {
+      ApiResponse.error(res, 'Customer information payload is required.', 400);
+      return;
+    }
+
+    if (!cleaned.firstName || cleaned.firstName.length < 1) {
+      ApiResponse.error(res, 'First name is required.', 400);
+      return;
+    }
+    if (!cleaned.lastName || cleaned.lastName.length < 1) {
+      ApiResponse.error(res, 'Last name is required.', 400);
+      return;
+    }
+    if (!cleaned.email || !EMAIL_REGEX.test(cleaned.email)) {
+      ApiResponse.error(res, 'A valid email address is required.', 400);
+      return;
+    }
+    if (!cleaned.phone || cleaned.phone.replace(/\D/g, '').length < 7) {
+      ApiResponse.error(res, 'A valid phone number is required.', 400);
+      return;
+    }
+
+    const cart = await findOrCreateCart(req);
+    cart.customerInfo = cleaned;
+    await cart.save();
+
+    ApiResponse.success(
+      res,
+      { cart: serializeCart(cart) },
+      'Customer information saved for checkout.'
+    );
   } catch (error) {
     next(error);
   }

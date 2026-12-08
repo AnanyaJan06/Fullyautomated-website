@@ -158,15 +158,76 @@ export interface CartSummary {
   grandTotal: number;
 }
 
+export interface CustomerInfo {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  alternatePhone?: string;
+  companyName?: string;
+  accountType: AccountType;
+  orderNotes?: string;
+}
+
+export interface AddressDetails {
+  firstName: string;
+  lastName: string;
+  companyName?: string;
+  email: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  deliveryInstructions?: string;
+}
+
+export type OrderStatus =
+  | 'confirmed'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+export type PaymentMethodType = 'card' | 'invoice' | 'financing';
+
 export interface CartData {
   id: string;
   sessionId: string;
   userId?: string | null;
   shippingType: 'commercial' | 'residential';
   customerVin?: string;
+  customerInfo?: CustomerInfo | null;
   items: CartItem[];
   summary: CartSummary;
   updatedAt?: string;
+}
+
+export interface OrderData {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  shippingType: 'commercial' | 'residential';
+  paymentMethod: PaymentMethodType;
+  customer: CustomerInfo;
+  shippingAddress: AddressDetails;
+  billingSameAsShipping: boolean;
+  billingAddress: AddressDetails;
+  items: CartItem[];
+  summary: CartSummary;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateOrderPayload {
+  customer: CustomerInfo;
+  shippingAddress: AddressDetails;
+  billingSameAsShipping: boolean;
+  billingAddress?: AddressDetails;
+  shippingType: 'commercial' | 'residential';
+  paymentMethod: PaymentMethodType;
 }
 
 export interface AddCartItemPayload {

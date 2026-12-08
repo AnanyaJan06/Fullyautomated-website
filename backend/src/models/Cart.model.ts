@@ -2,10 +2,23 @@ import mongoose, { HydratedDocument, Schema, Types } from 'mongoose';
 import { PartCondition } from './Part.model';
 
 export type WarrantyPlanType = 'standard' | 'extended_3yr' | 'lifetime_pro';
+export type CustomerAccountType = 'enthusiast' | 'mechanic_shop' | 'fleet';
+
+export interface ICartCustomerInfo {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  alternatePhone?: string;
+  companyName?: string;
+  accountType?: CustomerAccountType;
+  orderNotes?: string;
+}
 
 export interface ICartItem {
   partId: string;
   part: string;
+  partType?: string;
   sku?: string;
   make?: string;
   model?: string;
@@ -27,11 +40,30 @@ export interface ICart {
   items: ICartItem[];
   shippingType: 'commercial' | 'residential';
   customerVin?: string;
+  customerInfo?: ICartCustomerInfo;
   createdAt: Date;
   updatedAt: Date;
 }
 
 export type CartDocument = HydratedDocument<ICart>;
+
+const CartCustomerInfoSchema = new Schema<ICartCustomerInfo>(
+  {
+    firstName: { type: String, trim: true, maxlength: 80 },
+    lastName: { type: String, trim: true, maxlength: 80 },
+    email: { type: String, trim: true, lowercase: true, maxlength: 160 },
+    phone: { type: String, trim: true, maxlength: 40 },
+    alternatePhone: { type: String, trim: true, maxlength: 40 },
+    companyName: { type: String, trim: true, maxlength: 120 },
+    accountType: {
+      type: String,
+      enum: ['enthusiast', 'mechanic_shop', 'fleet'],
+      default: 'enthusiast',
+    },
+    orderNotes: { type: String, trim: true, maxlength: 1000 },
+  },
+  { _id: false }
+);
 
 const CartItemSchema = new Schema<ICartItem>(
   {
@@ -43,6 +75,10 @@ const CartItemSchema = new Schema<ICartItem>(
     part: {
       type: String,
       required: true,
+      trim: true,
+    },
+    partType: {
+      type: String,
       trim: true,
     },
     sku: {
@@ -134,6 +170,10 @@ const CartSchema = new Schema<ICart>(
       type: String,
       trim: true,
       uppercase: true,
+    },
+    customerInfo: {
+      type: CartCustomerInfoSchema,
+      default: undefined,
     },
   },
   {

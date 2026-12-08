@@ -1,0 +1,241 @@
+import mongoose, { HydratedDocument, Schema, Types } from 'mongoose';
+import { PartCondition } from './Part.model';
+import { CustomerAccountType, WarrantyPlanType } from './Cart.model';
+
+export type OrderStatus =
+  | 'confirmed'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+export type PaymentMethodType = 'card' | 'invoice' | 'financing';
+
+export interface IOrderCustomer {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  alternatePhone?: string;
+  companyName?: string;
+  accountType: CustomerAccountType;
+  orderNotes?: string;
+}
+
+export interface IOrderAddress {
+  firstName: string;
+  lastName: string;
+  companyName?: string;
+  email: string;
+  phone: string;
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  deliveryInstructions?: string;
+}
+
+export interface IOrderItem {
+  partId: string;
+  part: string;
+  partType?: string;
+  sku: string;
+  make?: string;
+  model?: string;
+  year?: number;
+  condition: PartCondition;
+  category?: string;
+  description?: string;
+  image?: string;
+  price: number;
+  quantity: number;
+  vin?: string;
+  warrantyPlan: WarrantyPlanType;
+  warrantyPrice: number;
+  lineSubtotal: number;
+}
+
+export interface IOrderSummary {
+  totalQuantity: number;
+  partsSubtotal: number;
+  warrantyTotal: number;
+  coreChargeTotal: number;
+  shippingCost: number;
+  grandTotal: number;
+}
+
+export interface IOrder {
+  orderNumber: string;
+  userId?: Types.ObjectId;
+  sessionId: string;
+  status: OrderStatus;
+  shippingType: 'commercial' | 'residential';
+  paymentMethod: PaymentMethodType;
+  customer: IOrderCustomer;
+  shippingAddress: IOrderAddress;
+  billingSameAsShipping: boolean;
+  billingAddress: IOrderAddress;
+  items: IOrderItem[];
+  summary: IOrderSummary;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type OrderDocument = HydratedDocument<IOrder>;
+
+const OrderCustomerSchema = new Schema<IOrderCustomer>(
+  {
+    firstName: { type: String, required: true, trim: true, maxlength: 80 },
+    lastName: { type: String, required: true, trim: true, maxlength: 80 },
+    email: { type: String, required: true, trim: true, lowercase: true, maxlength: 160, index: true },
+    phone: { type: String, required: true, trim: true, maxlength: 40 },
+    alternatePhone: { type: String, trim: true, maxlength: 40 },
+    companyName: { type: String, trim: true, maxlength: 120 },
+    accountType: {
+      type: String,
+      enum: ['enthusiast', 'mechanic_shop', 'fleet'],
+      default: 'enthusiast',
+    },
+    orderNotes: { type: String, trim: true, maxlength: 1000 },
+  },
+  { _id: false }
+);
+
+const OrderAddressSchema = new Schema<IOrderAddress>(
+  {
+    firstName: { type: String, required: true, trim: true, maxlength: 80 },
+    lastName: { type: String, required: true, trim: true, maxlength: 80 },
+    companyName: { type: String, trim: true, maxlength: 120 },
+    email: { type: String, required: true, trim: true, lowercase: true, maxlength: 160 },
+    phone: { type: String, required: true, trim: true, maxlength: 40 },
+    addressLine1: { type: String, required: true, trim: true, maxlength: 200 },
+    addressLine2: { type: String, trim: true, maxlength: 200 },
+    city: { type: String, required: true, trim: true, maxlength: 100 },
+    state: { type: String, required: true, trim: true, maxlength: 100 },
+    postalCode: { type: String, required: true, trim: true, maxlength: 30 },
+    country: { type: String, required: true, trim: true, maxlength: 100 },
+    deliveryInstructions: { type: String, trim: true, maxlength: 500 },
+  },
+  { _id: false }
+);
+
+const OrderItemSchema = new Schema<IOrderItem>(
+  {
+    partId: { type: String, required: true, trim: true },
+    part: { type: String, required: true, trim: true },
+    partType: { type: String, trim: true },
+    sku: { type: String, required: true, trim: true },
+    make: { type: String, trim: true },
+    model: { type: String, trim: true },
+    year: { type: Number },
+    condition: {
+      type: String,
+      enum: ['new', 'refurbished', 'used'],
+      default: 'new',
+    },
+    category: { type: String, trim: true },
+    description: { type: String, trim: true },
+    image: { type: String, trim: true },
+    price: { type: Number, required: true, min: 0 },
+    quantity: { type: Number, required: true, min: 1 },
+    vin: { type: String, trim: true, uppercase: true },
+    warrantyPlan: {
+      type: String,
+      enum: ['standard', 'extended_3yr', 'lifetime_pro'],
+      default: 'standard',
+    },
+    warrantyPrice: { type: Number, default: 0, min: 0 },
+    lineSubtotal: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+const OrderSummarySchema = new Schema<IOrderSummary>(
+  {
+    totalQuantity: { type: Number, required: true, min: 1 },
+    partsSubtotal: { type: Number, required: true, min: 0 },
+    warrantyTotal: { type: Number, required: true, min: 0 },
+    coreChargeTotal: { type: Number, required: true, default: 0, min: 0 },
+    shippingCost: { type: Number, required: true, min: 0 },
+    grandTotal: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+const OrderSchema = new Schema<IOrder>(
+  {
+    orderNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      uppercase: true,
+      index: true,
+    },
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+      sparse: true,
+    },
+    sessionId: {
+      type: String,
+      required: true,
+      trim: true,
+      index: true,
+    },
+    status: {
+      type: String,
+      enum: ['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'],
+      default: 'confirmed',
+    },
+    shippingType: {
+      type: String,
+      enum: ['commercial', 'residential'],
+      default: 'commercial',
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['card', 'invoice', 'financing'],
+      default: 'card',
+    },
+    customer: {
+      type: OrderCustomerSchema,
+      required: true,
+    },
+    shippingAddress: {
+      type: OrderAddressSchema,
+      required: true,
+    },
+    billingSameAsShipping: {
+      type: Boolean,
+      default: false,
+    },
+    billingAddress: {
+      type: OrderAddressSchema,
+      required: true,
+    },
+    items: {
+      type: [OrderItemSchema],
+      required: true,
+      validate: {
+        validator: (items: IOrderItem[]) => Array.isArray(items) && items.length > 0,
+        message: 'Order must contain at least one item.',
+      },
+    },
+    summary: {
+      type: OrderSummarySchema,
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+    collection: 'orders',
+  }
+);
+
+OrderSchema.index({ createdAt: -1 });
+
+export const Order = mongoose.model<IOrder>('Order', OrderSchema);
