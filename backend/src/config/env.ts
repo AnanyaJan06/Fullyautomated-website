@@ -35,6 +35,8 @@ if (nodeEnv === 'production' && corsOrigins.length === 0) {
 }
 
 const schedulerEnabled = process.env.ENABLE_SCHEDULER === 'true';
+const openAiApiKey = process.env.OPENAI_API_KEY || '';
+const openAiModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
 export const env = {
   port,
@@ -44,4 +46,6 @@ export const env = {
   jwtExpiresInSeconds,
   corsOrigins,
   schedulerEnabled,
+  openAiApiKey,
+  openAiModel,
 };

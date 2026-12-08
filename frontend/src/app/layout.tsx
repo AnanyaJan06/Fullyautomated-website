@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { PartFinderChatWidget } from '@/components/parts/PartFinderChatWidget';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -30,6 +31,7 @@ export default function RootLayout({
         <Header />
         <div className="flex-1 min-w-0">{children}</div>
         <Footer />
+        <PartFinderChatWidget />
       </body>
     </html>
   );
