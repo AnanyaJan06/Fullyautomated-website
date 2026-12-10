@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { apiFetcher } from '@/lib/api';
 import { createPartDetailsPath } from '@/lib/partSlug';
@@ -34,6 +35,7 @@ function PartResult({ part }: { part: DatabasePart }) {
 
 export function PartFinderChatWidget() {
   const [open, setOpen] = useState(false);
+  const [greetingVisible, setGreetingVisible] = useState(true);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [sending, setSending] = useState(false);
@@ -153,16 +155,45 @@ export function PartFinderChatWidget() {
         </section>
       )}
 
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        aria-expanded={open}
-        aria-label={open ? 'Close parts assistant' : 'Open parts assistant'}
-        className="fixed bottom-4 right-4 z-[71] flex h-14 items-center gap-2 rounded-full bg-[#facc15] px-4 text-sm font-extrabold text-neutral-950 shadow-xl transition hover:-translate-y-0.5 hover:bg-[#eab308] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 sm:bottom-6 sm:right-6"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" /></svg>
-        <span>Find a Part</span>
-      </button>
+      <div className="fixed bottom-4 right-4 z-[71] flex max-w-[calc(100vw-2rem)] items-end gap-3 sm:bottom-6 sm:right-6">
+        {!open && greetingVisible && (
+          <div className="relative mb-1 w-[min(300px,calc(100vw-6.5rem))] rounded-[20px] border border-slate-200 bg-white px-4 py-3 shadow-[0_8px_30px_rgba(15,23,42,0.18)]">
+            <span aria-hidden="true" className="absolute -right-[7px] bottom-5 h-3.5 w-3.5 rotate-45 border-r border-t border-slate-200 bg-white" />
+            <button
+              type="button"
+              onClick={() => setGreetingVisible(false)}
+              aria-label="Dismiss assistant greeting"
+              className="absolute right-2.5 top-2.5 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5"><path d="m5 5 10 10M15 5 5 15" /></svg>
+            </button>
+            <button type="button" onClick={() => setOpen(true)} className="block pr-3 text-left">
+              <span className="block text-sm font-extrabold leading-5 text-blue-600"> your Autobot is here</span>
+              <span className="mt-1.5 block text-xs leading-5 text-slate-700">Tell me what you need. You can come back to chat anytime.</span>
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          aria-expanded={open}
+          aria-label={open ? 'Close parts assistant' : 'Open parts assistant'}
+          className="group relative h-[68px] w-[68px] shrink-0 overflow-visible rounded-full border-[3px] border-[#eab308] bg-[#facc15] shadow-[0_6px_22px_rgba(15,23,42,0.2)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_10px_28px_rgba(15,23,42,0.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-700 before:pointer-events-none before:absolute before:-inset-1 before:rounded-full before:border-2 before:border-[#facc15]/70 before:animate-[assistant-pulse_1.8s_ease-out_infinite]"
+        >
+          {open ? (
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mx-auto h-6 w-6 text-blue-700"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          ) : (
+            <Image
+              src="/images/avatharlogo.jpeg"
+              alt="Automobilic logo"
+              width={80}
+              height={80}
+              className="h-full w-full scale-[1.3] rounded-full object-cover"
+              priority
+            />
+          )}
+        </button>
+      </div>
     </>
   );
 }
