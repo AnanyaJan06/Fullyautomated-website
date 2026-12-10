@@ -109,6 +109,16 @@ export function HeaderAuthActions() {
                   </p>
                 </div>
               </div>
+              {user.role === 'admin' && (
+                <Link
+                  href="/dashboard"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="block w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-center text-xs font-extrabold text-neutral-900 transition hover:border-[#eab308] hover:text-[#806000]"
+                >
+                  Admin Dashboard
+                </Link>
+              )}
               <button
                 type="button"
                 role="menuitem"

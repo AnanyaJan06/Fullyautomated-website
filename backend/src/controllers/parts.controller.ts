@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { Part, IPart } from '../models/Part.model';
-import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { ApiResponse } from '../utils/ApiResponse';
 
 type CreatePartBody = Pick<
@@ -57,17 +56,4 @@ export const createPart = async (
 
     next(error);
   }
-};
-
-export const requireAdmin = (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-): void => {
-  if (req.user?.role !== 'admin') {
-    ApiResponse.error(res, 'Administrator access is required.', 403);
-    return;
-  }
-
-  next();
 };

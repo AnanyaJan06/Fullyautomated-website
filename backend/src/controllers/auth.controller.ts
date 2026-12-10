@@ -83,6 +83,8 @@ export const signup = async (
       phone: typeof phone === 'string' ? phone.trim() : undefined,
       accountType: validAccountType,
       primaryVehicle: cleanedVehicle,
+      // Public signup must never grant elevated access.
+      role: 'customer',
     });
 
     const token = signJwt({
