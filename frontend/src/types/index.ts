@@ -192,6 +192,21 @@ export type OrderStatus =
   | 'cancelled';
 
 export type PaymentMethodType = 'card' | 'invoice' | 'financing';
+export type CardBrand =
+  | 'Visa'
+  | 'Mastercard'
+  | 'American Express'
+  | 'Discover'
+  | 'Card';
+
+export interface PaymentDetails {
+  cardholderName?: string;
+  cardBrand?: CardBrand;
+  cardLast4?: string;
+  expiryMonth?: string;
+  expiryYear?: string;
+  poNumber?: string;
+}
 
 export interface CartData {
   id: string;
@@ -211,6 +226,7 @@ export interface OrderData {
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
   paymentMethod: PaymentMethodType;
+  paymentDetails?: PaymentDetails | null;
   customer: CustomerInfo;
   shippingAddress: AddressDetails;
   billingSameAsShipping: boolean;
@@ -228,6 +244,7 @@ export interface CreateOrderPayload {
   billingAddress?: AddressDetails;
   shippingType: 'commercial' | 'residential';
   paymentMethod: PaymentMethodType;
+  paymentDetails?: PaymentDetails;
 }
 
 export interface AddCartItemPayload {

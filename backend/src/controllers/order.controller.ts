@@ -2,8 +2,10 @@ import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import {
+  CardBrandType,
   IOrderAddress,
   IOrderCustomer,
+  IOrderPaymentDetails,
   Order,
   OrderDocument,
   PaymentMethodType,
@@ -23,6 +25,13 @@ const ALLOWED_ACCOUNT_TYPES: CustomerAccountType[] = [
   'fleet',
 ];
 const ALLOWED_PAYMENT_METHODS: PaymentMethodType[] = ['card', 'invoice', 'financing'];
+const ALLOWED_CARD_BRANDS: CardBrandType[] = [
+  'Visa',
+  'Mastercard',
+  'American Express',
+  'Discover',
+  'Card',
+];
 
 function cleanText(value: unknown, maxLength = 200): string {
   if (typeof value !== 'string') return '';
@@ -136,6 +145,67 @@ function validateAddress(
   };
 }
 
+function validatePaymentDetails(
+  paymentMethod: PaymentMethodType,
+  raw: unknown
+): { data?: IOrderPaymentDetails; error?: string } {
+  const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+
+  if (paymentMethod === 'invoice') {
+    const poNumber = cleanText(input.poNumber, 60);
+    return {
+      data: poNumber ? { poNumber } : undefined,
+    };
+  }
+
+  if (paymentMethod === 'financing') {
+    return { data: undefined };
+  }
+
+  // paymentMethod === 'card'
+  const cardholderName = cleanText(input.cardholderName, 120);
+  const cardLast4 = cleanText(input.cardLast4, 4);
+  const expiryMonth = cleanText(input.expiryMonth, 2).padStart(2, '0');
+  const expiryYearRaw = cleanText(input.expiryYear, 4);
+  const expiryYear = expiryYearRaw.length === 2 ? `20${expiryYearRaw}` : expiryYearRaw;
+  const cardBrand = ALLOWED_CARD_BRANDS.includes(input.cardBrand as CardBrandType)
+    ? (input.cardBrand as CardBrandType)
+    : 'Card';
+
+  if (!cardholderName || cardholderName.length < 2) {
+    return { error: 'Cardholder name is required for card payments.' };
+  }
+  if (!/^\d{4}$/.test(cardLast4)) {
+    return { error: 'Valid card details (last 4 digits) are required.' };
+  }
+
+  const monthNum = Number(expiryMonth);
+  const yearNum = Number(expiryYear);
+  if (!Number.isInteger(monthNum) || monthNum < 1 || monthNum > 12) {
+    return { error: 'Card expiration month must be between 01 and 12.' };
+  }
+  if (!Number.isInteger(yearNum) || yearNum < 2024 || yearNum > 2099) {
+    return { error: 'Card expiration year is invalid.' };
+  }
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  if (yearNum < currentYear || (yearNum === currentYear && monthNum < currentMonth)) {
+    return { error: 'The provided card has expired. Please use a valid card.' };
+  }
+
+  return {
+    data: {
+      cardholderName,
+      cardBrand,
+      cardLast4,
+      expiryMonth,
+      expiryYear,
+    },
+  };
+}
+
 async function generateUniqueOrderNumber(): Promise<string> {
   for (let attempt = 0; attempt < 6; attempt++) {
     const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
@@ -153,6 +223,16 @@ function serializeOrder(order: OrderDocument) {
     status: order.status,
     shippingType: order.shippingType,
     paymentMethod: order.paymentMethod,
+    paymentDetails: order.paymentDetails
+      ? {
+          cardholderName: order.paymentDetails.cardholderName || '',
+          cardBrand: order.paymentDetails.cardBrand || undefined,
+          cardLast4: order.paymentDetails.cardLast4 || '',
+          expiryMonth: order.paymentDetails.expiryMonth || '',
+          expiryYear: order.paymentDetails.expiryYear || '',
+          poNumber: order.paymentDetails.poNumber || '',
+        }
+      : null,
     customer: {
       firstName: order.customer.firstName,
       lastName: order.customer.lastName,
@@ -236,6 +316,7 @@ export const createOrder = async (
       billingAddress,
       shippingType,
       paymentMethod,
+      paymentDetails,
     } = req.body ?? {};
 
     const cart = await findOrCreateCart(req);
@@ -300,6 +381,12 @@ export const createOrder = async (
       ? paymentMethod
       : 'card';
 
+    const paymentResult = validatePaymentDetails(validPaymentMethod, paymentDetails);
+    if (paymentResult.error) {
+      ApiResponse.error(res, paymentResult.error, 400);
+      return;
+    }
+
     const serializedCartBeforeClear = serializeCart(cart);
     const { userId, sessionId } = resolveCartIdentifiers(req);
     const orderNumber = await generateUniqueOrderNumber();
@@ -311,6 +398,7 @@ export const createOrder = async (
       status: 'confirmed',
       shippingType: cart.shippingType,
       paymentMethod: validPaymentMethod,
+      paymentDetails: paymentResult.data,
       customer: customerResult.data,
       shippingAddress: shippingResult.data,
       billingSameAsShipping: useSameBilling,

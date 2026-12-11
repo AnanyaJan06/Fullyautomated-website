@@ -10,6 +10,21 @@ export type OrderStatus =
   | 'cancelled';
 
 export type PaymentMethodType = 'card' | 'invoice' | 'financing';
+export type CardBrandType =
+  | 'Visa'
+  | 'Mastercard'
+  | 'American Express'
+  | 'Discover'
+  | 'Card';
+
+export interface IOrderPaymentDetails {
+  cardholderName?: string;
+  cardBrand?: CardBrandType;
+  cardLast4?: string;
+  expiryMonth?: string;
+  expiryYear?: string;
+  poNumber?: string;
+}
 
 export interface IOrderCustomer {
   firstName: string;
@@ -73,6 +88,7 @@ export interface IOrder {
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
   paymentMethod: PaymentMethodType;
+  paymentDetails?: IOrderPaymentDetails;
   customer: IOrderCustomer;
   shippingAddress: IOrderAddress;
   billingSameAsShipping: boolean;
@@ -164,6 +180,21 @@ const OrderSummarySchema = new Schema<IOrderSummary>(
   { _id: false }
 );
 
+const OrderPaymentDetailsSchema = new Schema<IOrderPaymentDetails>(
+  {
+    cardholderName: { type: String, trim: true, maxlength: 120 },
+    cardBrand: {
+      type: String,
+      enum: ['Visa', 'Mastercard', 'American Express', 'Discover', 'Card'],
+    },
+    cardLast4: { type: String, trim: true, maxlength: 4 },
+    expiryMonth: { type: String, trim: true, maxlength: 2 },
+    expiryYear: { type: String, trim: true, maxlength: 4 },
+    poNumber: { type: String, trim: true, maxlength: 60 },
+  },
+  { _id: false }
+);
+
 const OrderSchema = new Schema<IOrder>(
   {
     orderNumber: {
@@ -200,6 +231,10 @@ const OrderSchema = new Schema<IOrder>(
       type: String,
       enum: ['card', 'invoice', 'financing'],
       default: 'card',
+    },
+    paymentDetails: {
+      type: OrderPaymentDetailsSchema,
+      default: undefined,
     },
     customer: {
       type: OrderCustomerSchema,
