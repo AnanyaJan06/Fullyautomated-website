@@ -8,13 +8,16 @@ export interface IPrimaryVehicle {
   vin?: string;
 }
 
+export const USER_ROLES = ['customer', 'admin'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
 export interface IUser extends Document {
   fullName: string;
   email: string;
   passwordHash: string;
   phone?: string;
   accountType: 'enthusiast' | 'mechanic_shop' | 'fleet';
-  role: 'customer' | 'admin';
+  role: UserRole;
   primaryVehicle?: IPrimaryVehicle;
   createdAt: Date;
   updatedAt: Date;
@@ -64,7 +67,7 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['customer', 'admin'],
+      enum: USER_ROLES,
       default: 'customer',
     },
     primaryVehicle: {
