@@ -5,6 +5,7 @@ import partRoutes from './part.routes';
 import cartRoutes from './cart.routes';
 import assistantRoutes from './assistant.routes';
 import orderRoutes from './order.routes';
+import adminRoutes from './admin.routes';
 
 const router = Router();
 
@@ -14,5 +15,6 @@ router.use('/parts', partRoutes);
 router.use('/cart', cartRoutes);
 router.use('/assistant', assistantRoutes);
 router.use('/orders', orderRoutes);
+router.use('/admin', adminRoutes);
 
 export default router;

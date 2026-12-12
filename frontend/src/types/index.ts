@@ -44,6 +44,31 @@ export interface SigninPayload {
   password: string;
 }
 
+export type AdminOrderStatus = 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+
+export interface AdminRecentOrder {
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  status: AdminOrderStatus;
+  orderValue: number;
+  createdAt: string;
+}
+
+export interface AdminOverview {
+  metrics: {
+    totalOrders: number;
+    confirmedOrders: number;
+    processingOrders: number;
+    shippedOrders: number;
+    deliveredOrders: number;
+    cancelledOrders: number;
+    ordersNeedingProcessing: number;
+    orderValueExcludingCancelled: number;
+  };
+  recentOrders: AdminRecentOrder[];
+}
+
 export interface AutomationTask {
   _id: string;
   name: string;
