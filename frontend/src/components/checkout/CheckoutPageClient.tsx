@@ -8,9 +8,11 @@ import { orderService } from '@/services/order.service';
 import type {
   AccountType,
   AddressDetails,
+  CardBrand,
   CartData,
   CustomerInfo,
   OrderData,
+  PaymentDetails,
   PaymentMethodType,
 } from '@/types';
 
@@ -136,6 +138,47 @@ function splitFullName(fullName?: string): { firstName: string; lastName: string
   };
 }
 
+function detectCardBrand(rawDigits: string): CardBrand {
+  if (/^4/.test(rawDigits)) return 'Visa';
+  if (/^(5[1-5]|2[2-7])/.test(rawDigits)) return 'Mastercard';
+  if (/^3[47]/.test(rawDigits)) return 'American Express';
+  if (/^(6011|65|64[4-9])/.test(rawDigits)) return 'Discover';
+  return 'Card';
+}
+
+function formatCardNumber(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 19);
+  const brand = detectCardBrand(digits);
+  if (brand === 'American Express') {
+    const p1 = digits.slice(0, 4);
+    const p2 = digits.slice(4, 10);
+    const p3 = digits.slice(10, 15);
+    return [p1, p2, p3].filter(Boolean).join(' ');
+  }
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+function formatExpiryInput(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
+function passesLuhnCheck(digits: string): boolean {
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = Number(digits[i]);
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
 function CheckoutSpinner({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
@@ -231,6 +274,11 @@ export function CheckoutPageClient() {
   });
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('card');
+  const [cardholderName, setCardholderName] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+  const [poNumber, setPoNumber] = useState('');
 
   useEffect(() => {
     const storedUser = authService.getStoredUser();
@@ -278,6 +326,11 @@ export function CheckoutPageClient() {
         email: prev.email || resolvedCustomer.email,
         phone: prev.phone || resolvedCustomer.phone,
       }));
+
+      const resolvedFullName = `${resolvedCustomer.firstName} ${resolvedCustomer.lastName}`.trim();
+      if (resolvedFullName) {
+        setCardholderName((prev) => prev || resolvedFullName);
+      }
     };
 
     const cached = cartService.getCachedCart();
@@ -447,6 +500,45 @@ export function CheckoutPageClient() {
       if (!billingAddress.country.trim()) errors['billing.country'] = 'Billing country is required.';
     }
 
+    // Validate Card Details when Card payment is selected
+    if (paymentMethod === 'card') {
+      const cardDigits = cardNumber.replace(/\D/g, '');
+      const cardBrand = detectCardBrand(cardDigits);
+
+      if (!cardholderName.trim() || cardholderName.trim().length < 2) {
+        errors['card.cardholderName'] = 'Cardholder name is required.';
+      }
+      if (cardDigits.length < 13 || cardDigits.length > 19 || !passesLuhnCheck(cardDigits)) {
+        errors['card.cardNumber'] = 'Enter a valid credit or debit card number.';
+      }
+
+      const expiryMatch = cardExpiry.trim().match(/^(\d{2})\/(\d{2})$/);
+      if (!expiryMatch) {
+        errors['card.expiry'] = 'Use MM/YY format (e.g. 08/28).';
+      } else {
+        const expMonth = Number(expiryMatch[1]);
+        const expYear = 2000 + Number(expiryMatch[2]);
+        const now = new Date();
+        if (expMonth < 1 || expMonth > 12) {
+          errors['card.expiry'] = 'Enter a valid month (01–12).';
+        } else if (
+          expYear < now.getFullYear() ||
+          (expYear === now.getFullYear() && expMonth < now.getMonth() + 1)
+        ) {
+          errors['card.expiry'] = 'This card is expired.';
+        }
+      }
+
+      const cvvDigits = cardCvv.replace(/\D/g, '');
+      const expectedCvvLen = cardBrand === 'American Express' ? 4 : 3;
+      if (cvvDigits.length < expectedCvvLen || cvvDigits.length > 4) {
+        errors['card.cvv'] =
+          cardBrand === 'American Express'
+            ? 'Enter the 4-digit security code.'
+            : 'Enter the 3 or 4-digit CVV.';
+      }
+    }
+
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setErrorMsg('Please complete all required highlighted fields before placing your order.');
@@ -495,6 +587,23 @@ export function CheckoutPageClient() {
             country: billingAddress.country.trim(),
           };
 
+      let paymentDetails: PaymentDetails | undefined;
+      if (paymentMethod === 'card') {
+        const cardDigits = cardNumber.replace(/\D/g, '');
+        const [expMonth = '', expYearShort = ''] = cardExpiry.trim().split('/');
+        paymentDetails = {
+          cardholderName: cardholderName.trim(),
+          cardBrand: detectCardBrand(cardDigits),
+          cardLast4: cardDigits.slice(-4),
+          expiryMonth: expMonth.padStart(2, '0'),
+          expiryYear: expYearShort.length === 2 ? `20${expYearShort}` : expYearShort,
+        };
+      } else if (paymentMethod === 'invoice' && poNumber.trim()) {
+        paymentDetails = {
+          poNumber: poNumber.trim(),
+        };
+      }
+
       const result = await orderService.createOrder({
         customer: {
           firstName: customer.firstName.trim(),
@@ -511,7 +620,13 @@ export function CheckoutPageClient() {
         billingAddress: normalizedBilling,
         shippingType: cart.shippingType,
         paymentMethod,
+        paymentDetails,
       });
+
+      // Clear sensitive card inputs immediately after submission
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
 
       setCart(result.cart);
       setConfirmedOrder(result.order);
@@ -814,6 +929,24 @@ export function CheckoutPageClient() {
                   • <span className="font-bold text-neutral-900">Payment:</span>{' '}
                   {PAYMENT_METHODS.find((m) => m.id === confirmedOrder.paymentMethod)?.title ||
                     confirmedOrder.paymentMethod}
+                  {confirmedOrder.paymentMethod === 'card' &&
+                    confirmedOrder.paymentDetails?.cardLast4 && (
+                      <span className="ml-1 font-mono font-bold text-neutral-900">
+                        ({confirmedOrder.paymentDetails.cardBrand || 'Card'} ••••{' '}
+                        {confirmedOrder.paymentDetails.cardLast4}
+                        {confirmedOrder.paymentDetails.expiryMonth &&
+                        confirmedOrder.paymentDetails.expiryYear
+                          ? `, Exp ${confirmedOrder.paymentDetails.expiryMonth}/${confirmedOrder.paymentDetails.expiryYear.slice(-2)}`
+                          : ''}
+                        )
+                      </span>
+                    )}
+                  {confirmedOrder.paymentMethod === 'invoice' &&
+                    confirmedOrder.paymentDetails?.poNumber && (
+                      <span className="ml-1 font-mono font-bold text-neutral-900">
+                        (PO #{confirmedOrder.paymentDetails.poNumber})
+                      </span>
+                    )}
                 </div>
                 <div className="text-right">
                   <span className="block text-xs text-neutral-500">Order Total</span>
@@ -1832,7 +1965,16 @@ export function CheckoutPageClient() {
                       <button
                         key={method.id}
                         type="button"
-                        onClick={() => setPaymentMethod(method.id)}
+                        onClick={() => {
+                          setPaymentMethod(method.id);
+                          setFieldErrors((prev) => {
+                            const next = { ...prev };
+                            Object.keys(next).forEach((k) => {
+                              if (k.startsWith('card.')) delete next[k];
+                            });
+                            return next;
+                          });
+                        }}
                         className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
                           active
                             ? 'border-[#eab308] bg-yellow-50/70 ring-1 ring-[#eab308]'
@@ -1860,6 +2002,237 @@ export function CheckoutPageClient() {
                     );
                   })}
                 </div>
+
+                {/* Card Details Form */}
+                {paymentMethod === 'card' && (
+                  <div className="animate-fade-in mt-5 rounded-xl border border-neutral-200 bg-neutral-50/80 p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/80 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-950 text-xs font-black text-[#facc15]">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="h-4 w-4"
+                          >
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                            <line x1="2" y1="10" x2="22" y2="10" />
+                          </svg>
+                        </span>
+                        <div>
+                          <h3 className="text-xs font-extrabold text-neutral-900 sm:text-sm">
+                            Card Details
+                          </h3>
+                          <p className="text-[11px] text-neutral-500">
+                            Enter your credit or debit card information
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(['Visa', 'Mastercard', 'American Express', 'Discover'] as const).map(
+                          (brand) => {
+                            const detected =
+                              cardNumber.replace(/\D/g, '').length > 0 &&
+                              detectCardBrand(cardNumber.replace(/\D/g, '')) === brand;
+                            return (
+                              <span
+                                key={brand}
+                                className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase transition ${
+                                  detected
+                                    ? 'border-[#eab308] bg-[#facc15] text-neutral-950 shadow-sm'
+                                    : 'border-neutral-200 bg-white text-neutral-500'
+                                }`}
+                              >
+                                {brand === 'American Express' ? 'AMEX' : brand}
+                              </span>
+                            );
+                          }
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 space-y-4">
+                      <div>
+                        <label
+                          htmlFor="card-holder-name"
+                          className="block text-xs font-bold text-neutral-700"
+                        >
+                          Name on Card <span className="text-[#8a6b00]">*</span>
+                        </label>
+                        <input
+                          id="card-holder-name"
+                          type="text"
+                          required
+                          autoComplete="cc-name"
+                          value={cardholderName}
+                          onChange={(e) => {
+                            setCardholderName(e.target.value);
+                            clearError('card.cardholderName');
+                          }}
+                          placeholder="Alex Mercer"
+                          className={`${INPUT_CLASS} ${
+                            fieldErrors['card.cardholderName'] ? 'border-red-400' : ''
+                          }`}
+                        />
+                        {fieldErrors['card.cardholderName'] && (
+                          <p className="mt-1 text-[11px] font-semibold text-red-600">
+                            {fieldErrors['card.cardholderName']}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <label
+                            htmlFor="card-number"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Card Number <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          {cardNumber.replace(/\D/g, '').length >= 1 && (
+                            <span className="text-[11px] font-extrabold text-[#8a6b00]">
+                              {detectCardBrand(cardNumber.replace(/\D/g, ''))}
+                            </span>
+                          )}
+                        </div>
+                        <input
+                          id="card-number"
+                          type="text"
+                          inputMode="numeric"
+                          required
+                          autoComplete="cc-number"
+                          maxLength={23}
+                          value={cardNumber}
+                          onChange={(e) => {
+                            setCardNumber(formatCardNumber(e.target.value));
+                            clearError('card.cardNumber');
+                          }}
+                          placeholder="1234 5678 9012 3456"
+                          className={`${INPUT_CLASS} font-mono tracking-wider ${
+                            fieldErrors['card.cardNumber'] ? 'border-red-400' : ''
+                          }`}
+                        />
+                        {fieldErrors['card.cardNumber'] && (
+                          <p className="mt-1 text-[11px] font-semibold text-red-600">
+                            {fieldErrors['card.cardNumber']}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="card-expiry"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Expiration Date (MM/YY) <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="card-expiry"
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            autoComplete="cc-exp"
+                            maxLength={5}
+                            value={cardExpiry}
+                            onChange={(e) => {
+                              setCardExpiry(formatExpiryInput(e.target.value));
+                              clearError('card.expiry');
+                            }}
+                            placeholder="MM/YY"
+                            className={`${INPUT_CLASS} font-mono ${
+                              fieldErrors['card.expiry'] ? 'border-red-400' : ''
+                            }`}
+                          />
+                          {fieldErrors['card.expiry'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['card.expiry']}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="card-cvv"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            CVV / Security Code <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="card-cvv"
+                            type="password"
+                            inputMode="numeric"
+                            required
+                            autoComplete="cc-csc"
+                            maxLength={4}
+                            value={cardCvv}
+                            onChange={(e) => {
+                              setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4));
+                              clearError('card.cvv');
+                            }}
+                            placeholder="•••"
+                            className={`${INPUT_CLASS} font-mono tracking-widest ${
+                              fieldErrors['card.cvv'] ? 'border-red-400' : ''
+                            }`}
+                          />
+                          {fieldErrors['card.cvv'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['card.cvv']}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-[11px] text-neutral-600">
+                        <span className="mt-0.5 text-emerald-600 font-bold" aria-hidden="true">
+                          🔒
+                        </span>
+                        <span>
+                          256-bit TLS protected checkout. For your security, only the card brand, expiration date, and last 4 digits are saved with your order record — full card numbers and CVV codes are never stored.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {paymentMethod === 'invoice' && (
+                  <div className="animate-fade-in mt-5 rounded-xl border border-neutral-200 bg-neutral-50/80 p-4 sm:p-5">
+                    <label
+                      htmlFor="invoice-po-number"
+                      className="block text-xs font-bold text-neutral-700"
+                    >
+                      Purchase Order (PO) Number{' '}
+                      <span className="font-normal text-neutral-400">(Optional)</span>
+                    </label>
+                    <input
+                      id="invoice-po-number"
+                      type="text"
+                      value={poNumber}
+                      onChange={(e) => setPoNumber(e.target.value)}
+                      placeholder="e.g. PO-2026-8841"
+                      className={INPUT_CLASS}
+                    />
+                    <p className="mt-2 text-[11px] text-neutral-500">
+                      Our commercial accounts desk will email a Net-30 invoice to your billing contact email once VIN fitment is verified.
+                    </p>
+                  </div>
+                )}
+
+                {paymentMethod === 'financing' && (
+                  <div className="animate-fade-in mt-5 rounded-xl border border-yellow-200 bg-yellow-50/60 p-4 text-xs text-neutral-700">
+                    <p className="font-extrabold text-neutral-900">
+                      Flexible Monthly Installment Plan
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
+                      After placing your order, you will receive a secure financing approval link by email with 3, 6, or 12-month options and 0% APR eligibility.
+                    </p>
+                  </div>
+                )}
               </section>
             </div>
 
