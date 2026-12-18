@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api';
 import { AUTH_CHANGE_EVENT, authService } from '@/services/auth.service';
 import { adminService } from '@/services/admin.service';
 import { partService } from '@/services/part.service';
+import { AdminPartForm } from '@/components/admin/AdminPartForm';
 import type { AdminOverview, AdminOrderStatus, DatabasePart, User } from '@/types';
 
 type AccessState = 'loading' | 'allowed' | 'forbidden' | 'error';
@@ -23,6 +24,8 @@ export default function DashboardPage() {
   const [catalogueHasNextPage, setCatalogueHasNextPage] = useState(false);
   const [catalogueLoading, setCatalogueLoading] = useState(false);
   const [catalogueError, setCatalogueError] = useState('');
+  const [partFormOpen, setPartFormOpen] = useState(false);
+  const [editingPart, setEditingPart] = useState<DatabasePart | null>(null);
   const [error, setError] = useState('');
   const requestId = useRef(0);
   const catalogueLoaded = useRef(false);
@@ -52,6 +55,14 @@ export default function DashboardPage() {
     setActiveSection('catalogue');
     if (!catalogueLoaded.current) void loadCataloguePage(1);
   }, [loadCataloguePage]);
+
+  async function handlePartSaved() {
+    setPartFormOpen(false);
+    setEditingPart(null);
+    setActiveSection('catalogue');
+    catalogueLoaded.current = false;
+    await loadCataloguePage(1);
+  }
 
   const verifyAccess = useCallback(async () => {
     const currentRequest = ++requestId.current;
@@ -223,12 +234,17 @@ export default function DashboardPage() {
           )}
           <p className="border-t border-neutral-100 px-5 py-3 text-[11px] leading-5 text-neutral-500 sm:px-6">Order value is the stored order total and does not indicate payment settlement.</p>
         </section> : <section className="mt-7 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm" aria-labelledby="catalogue-heading">
-          <div className="flex flex-col gap-1 border-b border-neutral-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-col gap-3 border-b border-neutral-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 id="catalogue-heading" className="text-base font-extrabold text-neutral-950">Catalogue</h2>
               <p className="mt-1 text-xs text-neutral-500">{catalogueCount === null ? 'Parts available in your store.' : `${catalogueCount.toLocaleString()} parts in your store.`}</p>
             </div>
-            {catalogueCount !== null && <span className="text-xs font-semibold text-neutral-500">Showing {catalogue.length} · Page {cataloguePage}</span>}
+            <div className="flex flex-wrap items-center gap-3">
+              {catalogueCount !== null && <span className="text-xs font-semibold text-neutral-500">Showing {catalogue.length} · Page {cataloguePage}</span>}
+              <button type="button" onClick={() => { setEditingPart(null); setPartFormOpen(true); }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#facc15] px-4 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab308] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2">
+                <span aria-hidden="true" className="text-base leading-none">+</span> Add part
+              </button>
+            </div>
           </div>
           {catalogueLoading ? (
             <div role="status" className="px-5 py-14 text-center text-sm text-neutral-500">Loading catalogue…</div>
@@ -244,7 +260,7 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[700px] border-collapse text-left">
+              <table className="w-full min-w-[780px] border-collapse text-left">
                 <thead className="bg-neutral-50 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
                   <tr>
                     <th scope="col" className="px-6 py-3">Part</th>
@@ -252,6 +268,7 @@ export default function DashboardPage() {
                     <th scope="col" className="px-6 py-3">Year</th>
                     <th scope="col" className="px-6 py-3">Condition</th>
                     <th scope="col" className="px-6 py-3 text-right">Price</th>
+                    <th scope="col" className="px-6 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
@@ -265,6 +282,7 @@ export default function DashboardPage() {
                       <td className="px-6 py-4 text-sm text-neutral-700">{part.year}</td>
                       <td className="px-6 py-4 text-sm capitalize text-neutral-700">{part.condition}</td>
                       <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-bold text-neutral-900">{formatCurrency(part.price)}</td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right"><button type="button" onClick={() => { setEditingPart(part); setPartFormOpen(true); }} aria-label={`Edit ${part.part}`} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-bold text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">Edit</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -282,6 +300,7 @@ export default function DashboardPage() {
           )}
         </section>}
       </div>
+      {partFormOpen && <AdminPartForm part={editingPart} onClose={() => setPartFormOpen(false)} onSaved={handlePartSaved} />}
     </main>
   );
 }

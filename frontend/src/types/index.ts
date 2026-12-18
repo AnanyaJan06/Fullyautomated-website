@@ -107,6 +107,11 @@ export interface DatabasePart {
   updatedAt?: string;
 }
 
+export type AdminPartPayload = Pick<
+  DatabasePart,
+  'part' | 'partType' | 'make' | 'model' | 'year' | 'condition' | 'description' | 'images' | 'price'
+>;
+
 export interface PartSearchOptions {
   makes: string[];
   models: string[];
