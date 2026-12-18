@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { AUTH_CHANGE_EVENT, authService } from '@/services/auth.service';
 import { adminService } from '@/services/admin.service';
-import type { AdminOverview, AdminOrderStatus, User } from '@/types';
+import { partService } from '@/services/part.service';
+import type { AdminOverview, AdminOrderStatus, DatabasePart, User } from '@/types';
 
 type AccessState = 'loading' | 'allowed' | 'forbidden' | 'error';
 
@@ -15,8 +16,42 @@ export default function DashboardPage() {
   const [access, setAccess] = useState<AccessState>('loading');
   const [user, setUser] = useState<User | null>(null);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [activeSection, setActiveSection] = useState<'orders' | 'catalogue'>('orders');
+  const [catalogue, setCatalogue] = useState<DatabasePart[]>([]);
+  const [catalogueCount, setCatalogueCount] = useState<number | null>(null);
+  const [cataloguePage, setCataloguePage] = useState(1);
+  const [catalogueHasNextPage, setCatalogueHasNextPage] = useState(false);
+  const [catalogueLoading, setCatalogueLoading] = useState(false);
+  const [catalogueError, setCatalogueError] = useState('');
   const [error, setError] = useState('');
   const requestId = useRef(0);
+  const catalogueLoaded = useRef(false);
+  const catalogueRequestInFlight = useRef(false);
+
+  const loadCataloguePage = useCallback(async (page: number) => {
+    if (catalogueRequestInFlight.current) return;
+    catalogueRequestInFlight.current = true;
+    setCatalogueLoading(true);
+    setCatalogueError('');
+    try {
+      const response = await partService.searchParts({ page, limit: 24, sort: 'newest' });
+      setCatalogue(response.data.parts);
+      setCatalogueCount(response.data.totalInCollection);
+      setCataloguePage(page);
+      setCatalogueHasNextPage(response.data.pagination.hasNextPage);
+      if (page === 1) catalogueLoaded.current = true;
+    } catch (cause) {
+      setCatalogueError(cause instanceof Error ? cause.message : 'Unable to load catalogue.');
+    } finally {
+      catalogueRequestInFlight.current = false;
+      setCatalogueLoading(false);
+    }
+  }, []);
+
+  const showCatalogue = useCallback(() => {
+    setActiveSection('catalogue');
+    if (!catalogueLoaded.current) void loadCataloguePage(1);
+  }, [loadCataloguePage]);
 
   const verifyAccess = useCallback(async () => {
     const currentRequest = ++requestId.current;
@@ -107,10 +142,8 @@ export default function DashboardPage() {
 
   const metrics = overview.metrics;
   const cards = [
-    { label: 'Total orders', value: metrics.totalOrders.toLocaleString(), detail: 'All orders in the system', mark: 'ORD', color: 'bg-blue-50 text-blue-700' },
-    { label: 'Needs processing', value: metrics.ordersNeedingProcessing.toLocaleString(), detail: 'Confirmed or processing', mark: 'TODO', color: 'bg-amber-50 text-amber-700' },
-    { label: 'Shipped orders', value: metrics.shippedOrders.toLocaleString(), detail: 'Currently in transit', mark: 'SHIP', color: 'bg-violet-50 text-violet-700' },
-    { label: 'Order value', value: formatCurrency(metrics.orderValueExcludingCancelled), detail: 'Excludes cancelled orders', mark: '$', color: 'bg-emerald-50 text-emerald-700' },
+    { id: 'orders' as const, label: 'Orders', value: metrics.totalOrders.toLocaleString(), detail: `${metrics.ordersNeedingProcessing.toLocaleString()} need processing`, mark: 'ORD', color: 'bg-blue-50 text-blue-700' },
+    { id: 'catalogue' as const, label: 'Catalogue', value: catalogueCount === null ? 'View' : catalogueCount.toLocaleString(), detail: 'Parts listed in your store', mark: 'CAT', color: 'bg-amber-50 text-amber-800' },
   ];
 
   return (
@@ -125,9 +158,15 @@ export default function DashboardPage() {
           <p className="text-xs font-medium text-neutral-500">Updated just now</p>
         </header>
 
-        <section aria-label="Order metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="Dashboard sections" className="grid gap-4 sm:grid-cols-2">
           {cards.map((card) => (
-            <article key={card.label} className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => card.id === 'orders' ? setActiveSection('orders') : void showCatalogue()}
+              aria-pressed={activeSection === card.id}
+              className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${activeSection === card.id ? 'border-neutral-900 ring-1 ring-neutral-900' : 'border-neutral-200'}`}
+            >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-neutral-600">{card.label}</p>
@@ -136,11 +175,11 @@ export default function DashboardPage() {
                 <span className={`flex h-10 min-w-10 items-center justify-center rounded-xl px-2 text-[10px] font-black tracking-wide ${card.color}`} aria-hidden="true">{card.mark}</span>
               </div>
               <p className="mt-3 text-xs text-neutral-500">{card.detail}</p>
-            </article>
+            </button>
           ))}
         </section>
 
-        <section className="mt-7 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm" aria-labelledby="recent-orders-heading">
+        {activeSection === 'orders' ? <section className="mt-7 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm" aria-labelledby="recent-orders-heading">
           <div className="flex flex-col gap-1 border-b border-neutral-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <h2 id="recent-orders-heading" className="text-base font-extrabold text-neutral-950">Recent orders</h2>
@@ -183,7 +222,65 @@ export default function DashboardPage() {
             </div>
           )}
           <p className="border-t border-neutral-100 px-5 py-3 text-[11px] leading-5 text-neutral-500 sm:px-6">Order value is the stored order total and does not indicate payment settlement.</p>
-        </section>
+        </section> : <section className="mt-7 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm" aria-labelledby="catalogue-heading">
+          <div className="flex flex-col gap-1 border-b border-neutral-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <h2 id="catalogue-heading" className="text-base font-extrabold text-neutral-950">Catalogue</h2>
+              <p className="mt-1 text-xs text-neutral-500">{catalogueCount === null ? 'Parts available in your store.' : `${catalogueCount.toLocaleString()} parts in your store.`}</p>
+            </div>
+            {catalogueCount !== null && <span className="text-xs font-semibold text-neutral-500">Showing {catalogue.length} · Page {cataloguePage}</span>}
+          </div>
+          {catalogueLoading ? (
+            <div role="status" className="px-5 py-14 text-center text-sm text-neutral-500">Loading catalogue…</div>
+          ) : catalogueError ? (
+            <div className="px-5 py-12 text-center">
+              <p role="alert" className="text-sm text-red-700">{catalogueError}</p>
+              <button type="button" onClick={() => { catalogueLoaded.current = false; void showCatalogue(); }} className="mt-3 text-sm font-bold text-neutral-900 underline">Try again</button>
+            </div>
+          ) : catalogue.length === 0 ? (
+            <div className="px-5 py-14 text-center">
+              <p className="text-sm font-bold text-neutral-800">No catalogue items yet</p>
+              <p className="mt-1 text-sm text-neutral-500">Parts added to your store will appear here.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[700px] border-collapse text-left">
+                <thead className="bg-neutral-50 text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                  <tr>
+                    <th scope="col" className="px-6 py-3">Part</th>
+                    <th scope="col" className="px-6 py-3">Vehicle</th>
+                    <th scope="col" className="px-6 py-3">Year</th>
+                    <th scope="col" className="px-6 py-3">Condition</th>
+                    <th scope="col" className="px-6 py-3 text-right">Price</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {catalogue.map((part) => (
+                    <tr key={part.id} className="transition hover:bg-neutral-50">
+                      <td className="px-6 py-4">
+                        <p className="text-sm font-bold text-neutral-900">{part.part}</p>
+                        <p className="mt-0.5 text-xs capitalize text-neutral-500">{part.partType || 'Part'}</p>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-neutral-700">{part.make} {part.model}</td>
+                      <td className="px-6 py-4 text-sm text-neutral-700">{part.year}</td>
+                      <td className="px-6 py-4 text-sm capitalize text-neutral-700">{part.condition}</td>
+                      <td className="whitespace-nowrap px-6 py-4 text-right text-sm font-bold text-neutral-900">{formatCurrency(part.price)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {!catalogueLoading && !catalogueError && catalogueCount !== null && catalogueCount > 24 && (
+            <div className="flex items-center justify-between border-t border-neutral-100 px-5 py-3 sm:px-6">
+              <span className="text-xs text-neutral-500">Page {cataloguePage} of {Math.ceil(catalogueCount / 24)}</span>
+              <div className="flex gap-2">
+                <button type="button" disabled={cataloguePage === 1} onClick={() => void loadCataloguePage(cataloguePage - 1)} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                <button type="button" disabled={!catalogueHasNextPage} onClick={() => void loadCataloguePage(cataloguePage + 1)} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+              </div>
+            </div>
+          )}
+        </section>}
       </div>
     </main>
   );
