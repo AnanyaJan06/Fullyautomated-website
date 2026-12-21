@@ -221,7 +221,8 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 
-export type PaymentMethodType = 'card' | 'invoice' | 'financing';
+export type PaymentMethodType = 'paypal' | 'card' | 'invoice' | 'financing';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 export type CardBrand =
   | 'Visa'
   | 'Mastercard'
@@ -236,6 +237,42 @@ export interface PaymentDetails {
   expiryMonth?: string;
   expiryYear?: string;
   poNumber?: string;
+  paypalOrderId?: string;
+  paypalCaptureId?: string;
+  paypalPayerId?: string;
+  paypalPayerEmail?: string;
+  paypalStatus?: string;
+  paidAt?: string;
+}
+
+export interface PayPalConfig {
+  configured: boolean;
+  clientId: string;
+  mode: 'sandbox' | 'live';
+  currency: string;
+}
+
+export interface PayPalCreateOrderResponse {
+  paypalOrderId: string;
+  status: string;
+  approvalUrl: string;
+  amount: number;
+  currency: string;
+  mode: 'sandbox' | 'live';
+}
+
+export interface PayPalCaptureOrderResponse {
+  order: OrderData;
+  cart: CartData;
+  alreadyCaptured?: boolean;
+  capture?: {
+    paypalOrderId: string;
+    captureId: string;
+    status: string;
+    amount: number;
+    currency: string;
+    payerEmail?: string;
+  };
 }
 
 export interface CartData {
@@ -256,6 +293,7 @@ export interface OrderData {
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
   paymentMethod: PaymentMethodType;
+  paymentStatus: PaymentStatus;
   paymentDetails?: PaymentDetails | null;
   customer: CustomerInfo;
   shippingAddress: AddressDetails;

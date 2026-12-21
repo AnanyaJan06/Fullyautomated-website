@@ -43,7 +43,7 @@ function isValidPhone(phone: string): boolean {
   return digits.length >= 7 && digits.length <= 15;
 }
 
-function validateCustomer(raw: unknown): { data?: IOrderCustomer; error?: string } {
+export function validateCustomer(raw: unknown): { data?: IOrderCustomer; error?: string } {
   if (!raw || typeof raw !== 'object') {
     return { error: 'Customer information is required.' };
   }
@@ -86,7 +86,7 @@ function validateCustomer(raw: unknown): { data?: IOrderCustomer; error?: string
   };
 }
 
-function validateAddress(
+export function validateAddress(
   raw: unknown,
   label: 'Shipping' | 'Billing',
   fallbackContact?: { email?: string; phone?: string }
@@ -206,7 +206,7 @@ function validatePaymentDetails(
   };
 }
 
-async function generateUniqueOrderNumber(): Promise<string> {
+export async function generateUniqueOrderNumber(): Promise<string> {
   for (let attempt = 0; attempt < 6; attempt++) {
     const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
     const candidate = `AUT-${suffix}`;
@@ -216,13 +216,14 @@ async function generateUniqueOrderNumber(): Promise<string> {
   return `AUT-${Date.now().toString(36).toUpperCase()}`;
 }
 
-function serializeOrder(order: OrderDocument) {
+export function serializeOrder(order: OrderDocument) {
   return {
     id: String(order._id),
     orderNumber: order.orderNumber,
     status: order.status,
     shippingType: order.shippingType,
     paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus || 'pending',
     paymentDetails: order.paymentDetails
       ? {
           cardholderName: order.paymentDetails.cardholderName || '',
@@ -231,6 +232,12 @@ function serializeOrder(order: OrderDocument) {
           expiryMonth: order.paymentDetails.expiryMonth || '',
           expiryYear: order.paymentDetails.expiryYear || '',
           poNumber: order.paymentDetails.poNumber || '',
+          paypalOrderId: order.paymentDetails.paypalOrderId || '',
+          paypalCaptureId: order.paymentDetails.paypalCaptureId || '',
+          paypalPayerId: order.paymentDetails.paypalPayerId || '',
+          paypalPayerEmail: order.paymentDetails.paypalPayerEmail || '',
+          paypalStatus: order.paymentDetails.paypalStatus || '',
+          paidAt: order.paymentDetails.paidAt || undefined,
         }
       : null,
     customer: {
@@ -377,6 +384,15 @@ export const createOrder = async (
       resolvedBilling = billingResult.data;
     }
 
+    if (paymentMethod === 'paypal') {
+      ApiResponse.error(
+        res,
+        'PayPal orders must be completed via the verified PayPal capture endpoint.',
+        400
+      );
+      return;
+    }
+
     const validPaymentMethod: PaymentMethodType = ALLOWED_PAYMENT_METHODS.includes(paymentMethod)
       ? paymentMethod
       : 'card';
@@ -398,6 +414,7 @@ export const createOrder = async (
       status: 'confirmed',
       shippingType: cart.shippingType,
       paymentMethod: validPaymentMethod,
+      paymentStatus: validPaymentMethod === 'card' ? 'paid' : 'pending',
       paymentDetails: paymentResult.data,
       customer: customerResult.data,
       shippingAddress: shippingResult.data,

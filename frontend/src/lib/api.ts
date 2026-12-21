@@ -10,7 +10,11 @@ function getApiBaseUrl(): string {
 }
 
 export class ApiError extends Error {
-  constructor(message: string, public readonly status: number) {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly details?: { issue?: string; recoverable?: boolean; debugId?: string }
+  ) {
     super(message);
     this.name = 'ApiError';
   }
@@ -36,8 +40,21 @@ export async function apiFetcher<T>(
   });
 
   if (!response.ok) {
-    const errorBody: { message?: string } = await response.json().catch(() => ({}));
-    throw new ApiError(errorBody.message || `API request failed (${response.status})`, response.status);
+    const errorBody: {
+      message?: string;
+      issue?: string;
+      recoverable?: boolean;
+      debugId?: string;
+    } = await response.json().catch(() => ({}));
+    throw new ApiError(
+      errorBody.message || `API request failed (${response.status})`,
+      response.status,
+      {
+        issue: errorBody.issue,
+        recoverable: errorBody.recoverable,
+        debugId: errorBody.debugId,
+      }
+    );
   }
 
   if (response.status === 204) return undefined as T;

@@ -1530,13 +1530,24 @@ export function OrderPageClient() {
                     <span className="font-mono text-sm font-black text-neutral-950">
                       #{trackedOrder.orderNumber}
                     </span>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
-                        ORDER_STATUS_STYLES[trackedOrder.status]
-                      }`}
-                    >
-                      {trackedOrder.status}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                          ORDER_STATUS_STYLES[trackedOrder.status]
+                        }`}
+                      >
+                        {trackedOrder.status}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                          trackedOrder.paymentStatus === 'paid'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-yellow-100 text-[#8a6b00]'
+                        }`}
+                      >
+                        {trackedOrder.paymentStatus || 'pending'}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Mini Status Timeline */}
@@ -1579,6 +1590,12 @@ export function OrderPageClient() {
                     Total: ${trackedOrder.summary.grandTotal.toFixed(2)} •{' '}
                     {trackedOrder.summary.totalQuantity} item(s)
                   </p>
+                  {trackedOrder.paymentMethod === 'paypal' &&
+                    trackedOrder.paymentDetails?.paypalCaptureId && (
+                      <p className="mt-1 font-mono text-[11px] font-bold text-emerald-800">
+                        PayPal Txn: #{trackedOrder.paymentDetails.paypalCaptureId}
+                      </p>
+                    )}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1631,6 +1648,15 @@ export function OrderPageClient() {
                         >
                           {order.status}
                         </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                            order.paymentStatus === 'paid'
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-yellow-100 text-[#8a6b00]'
+                          }`}
+                        >
+                          {order.paymentStatus || 'pending'}
+                        </span>
                       </div>
                       <span className="text-sm font-black tabular-nums text-[#8a6b00]">
                         ${order.summary.grandTotal.toFixed(2)}
@@ -1653,9 +1679,11 @@ export function OrderPageClient() {
                         {order.shippingType === 'residential'
                           ? 'Residential + Liftgate'
                           : 'Commercial / Shop'}
-                        {order.paymentMethod === 'card' && order.paymentDetails?.cardLast4
-                          ? ` • ${order.paymentDetails.cardBrand || 'Card'} •••• ${order.paymentDetails.cardLast4}`
-                          : ''}
+                        {order.paymentMethod === 'paypal' && order.paymentDetails?.paypalCaptureId
+                          ? ` • PayPal #${order.paymentDetails.paypalCaptureId}`
+                          : order.paymentMethod === 'card' && order.paymentDetails?.cardLast4
+                            ? ` • ${order.paymentDetails.cardBrand || 'Card'} •••• ${order.paymentDetails.cardLast4}`
+                            : ''}
                       </span>
                       <span>{new Date(order.createdAt).toLocaleDateString()}</span>
                     </div>

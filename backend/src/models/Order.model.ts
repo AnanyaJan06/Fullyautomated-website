@@ -9,7 +9,8 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 
-export type PaymentMethodType = 'card' | 'invoice' | 'financing';
+export type PaymentMethodType = 'paypal' | 'card' | 'invoice' | 'financing';
+export type PaymentStatusType = 'pending' | 'paid' | 'failed' | 'refunded';
 export type CardBrandType =
   | 'Visa'
   | 'Mastercard'
@@ -24,6 +25,12 @@ export interface IOrderPaymentDetails {
   expiryMonth?: string;
   expiryYear?: string;
   poNumber?: string;
+  paypalOrderId?: string;
+  paypalCaptureId?: string;
+  paypalPayerId?: string;
+  paypalPayerEmail?: string;
+  paypalStatus?: string;
+  paidAt?: Date;
 }
 
 export interface IOrderCustomer {
@@ -88,6 +95,7 @@ export interface IOrder {
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
   paymentMethod: PaymentMethodType;
+  paymentStatus: PaymentStatusType;
   paymentDetails?: IOrderPaymentDetails;
   customer: IOrderCustomer;
   shippingAddress: IOrderAddress;
@@ -191,6 +199,12 @@ const OrderPaymentDetailsSchema = new Schema<IOrderPaymentDetails>(
     expiryMonth: { type: String, trim: true, maxlength: 2 },
     expiryYear: { type: String, trim: true, maxlength: 4 },
     poNumber: { type: String, trim: true, maxlength: 60 },
+    paypalOrderId: { type: String, trim: true, maxlength: 80 },
+    paypalCaptureId: { type: String, trim: true, maxlength: 80 },
+    paypalPayerId: { type: String, trim: true, maxlength: 80 },
+    paypalPayerEmail: { type: String, trim: true, lowercase: true, maxlength: 160 },
+    paypalStatus: { type: String, trim: true, uppercase: true, maxlength: 40 },
+    paidAt: { type: Date },
   },
   { _id: false }
 );
@@ -229,8 +243,13 @@ const OrderSchema = new Schema<IOrder>(
     },
     paymentMethod: {
       type: String,
-      enum: ['card', 'invoice', 'financing'],
-      default: 'card',
+      enum: ['paypal', 'card', 'invoice', 'financing'],
+      default: 'paypal',
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['pending', 'paid', 'failed', 'refunded'],
+      default: 'pending',
     },
     paymentDetails: {
       type: OrderPaymentDetailsSchema,
@@ -272,5 +291,7 @@ const OrderSchema = new Schema<IOrder>(
 );
 
 OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ 'paymentDetails.paypalOrderId': 1 }, { unique: true, sparse: true });
+OrderSchema.index({ 'paymentDetails.paypalCaptureId': 1 }, { sparse: true });
 
 export const Order = mongoose.model<IOrder>('Order', OrderSchema);

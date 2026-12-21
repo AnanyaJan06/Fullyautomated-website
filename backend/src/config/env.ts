@@ -38,6 +38,17 @@ const schedulerEnabled = process.env.ENABLE_SCHEDULER === 'true';
 const openAiApiKey = process.env.OPENAI_API_KEY || '';
 const openAiModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
+const paypalMode: 'sandbox' | 'live' =
+  process.env.PAYPAL_MODE?.trim().toLowerCase() === 'live' ? 'live' : 'sandbox';
+const paypalClientId = (process.env.PAYPAL_CLIENT_ID || '').trim();
+const paypalClientSecret = (process.env.PAYPAL_CLIENT_SECRET || '').trim();
+const paypalCurrency = (process.env.PAYPAL_CURRENCY || 'USD').trim().toUpperCase();
+const paypalWebhookId = (process.env.PAYPAL_WEBHOOK_ID || '').trim();
+const paypalApiBase =
+  paypalMode === 'live'
+    ? 'https://api-m.paypal.com'
+    : 'https://api-m.sandbox.paypal.com';
+
 export const env = {
   port,
   nodeEnv,
@@ -48,4 +59,10 @@ export const env = {
   schedulerEnabled,
   openAiApiKey,
   openAiModel,
+  paypalMode,
+  paypalClientId,
+  paypalClientSecret,
+  paypalCurrency,
+  paypalWebhookId,
+  paypalApiBase,
 };

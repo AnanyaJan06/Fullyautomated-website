@@ -6,6 +6,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cartService } from '@/services/cart.service';
 import { authService } from '@/services/auth.service';
 import { orderService } from '@/services/order.service';
+import type { PayPalCheckoutPayload } from '@/services/paypal.service';
+import { PayPalCheckoutButtons } from '@/components/checkout/PayPalCheckoutButtons';
 import {
   AUTOMOBILIC_EASE,
   AnimatedPrice,
@@ -111,14 +113,20 @@ const PAYMENT_METHODS: {
   badge: string;
 }[] = [
   {
+    id: 'paypal',
+    title: 'PayPal',
+    subtitle: 'PayPal balance, Pay Later, or card via PayPal Buyer Protection',
+    badge: 'Instant Verified',
+  },
+  {
     id: 'card',
     title: 'Credit / Debit Card',
     subtitle: 'Visa, MasterCard, Amex & Discover — verified at dispatch',
-    badge: 'Most Popular',
+    badge: 'Direct Card',
   },
   {
     id: 'invoice',
-    title: 'Commercial Shop Invoice',
+    title: 'Commercial Invoice',
     subtitle: 'Net-30 billing for verified repair shops & fleet accounts',
     badge: 'Shops & Fleets',
   },
@@ -279,7 +287,7 @@ export function CheckoutPageClient() {
     ...EMPTY_ADDRESS,
   });
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('card');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('paypal');
   const [cardholderName, setCardholderName] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
@@ -555,6 +563,63 @@ export function CheckoutPageClient() {
     return true;
   }
 
+  function buildNormalizedPayPalPayload(): PayPalCheckoutPayload {
+    const normalizedShipping: AddressDetails = {
+      firstName: shippingAddress.firstName.trim(),
+      lastName: shippingAddress.lastName.trim(),
+      companyName: shippingAddress.companyName?.trim() || '',
+      email: shippingAddress.email.trim().toLowerCase(),
+      phone: shippingAddress.phone.trim(),
+      addressLine1: shippingAddress.addressLine1.trim(),
+      addressLine2: shippingAddress.addressLine2?.trim() || '',
+      city: shippingAddress.city.trim(),
+      state: shippingAddress.state.trim(),
+      postalCode: shippingAddress.postalCode.trim(),
+      country: shippingAddress.country.trim(),
+      deliveryInstructions: shippingAddress.deliveryInstructions?.trim() || '',
+    };
+
+    const normalizedBilling: AddressDetails = billingSameAsShipping
+      ? { ...normalizedShipping, deliveryInstructions: '' }
+      : {
+          firstName: billingAddress.firstName.trim(),
+          lastName: billingAddress.lastName.trim(),
+          companyName: billingAddress.companyName?.trim() || '',
+          email: billingAddress.email.trim().toLowerCase(),
+          phone: billingAddress.phone.trim(),
+          addressLine1: billingAddress.addressLine1.trim(),
+          addressLine2: billingAddress.addressLine2?.trim() || '',
+          city: billingAddress.city.trim(),
+          state: billingAddress.state.trim(),
+          postalCode: billingAddress.postalCode.trim(),
+          country: billingAddress.country.trim(),
+        };
+
+    return {
+      customer: {
+        firstName: customer.firstName.trim(),
+        lastName: customer.lastName.trim(),
+        email: customer.email.trim().toLowerCase(),
+        phone: customer.phone.trim(),
+        alternatePhone: customer.alternatePhone?.trim() || '',
+        companyName: customer.companyName?.trim() || '',
+        accountType: customer.accountType,
+        orderNotes: customer.orderNotes?.trim() || '',
+      },
+      shippingAddress: normalizedShipping,
+      billingSameAsShipping,
+      billingAddress: normalizedBilling,
+      shippingType: cart?.shippingType || 'commercial',
+    };
+  }
+
+  function handlePayPalOrderConfirmed(result: { order: OrderData; cart: CartData }) {
+    setCart(result.cart);
+    setConfirmedOrder(result.order);
+    setErrorMsg('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function handlePlaceOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!cart || cart.items.length === 0) return;
@@ -562,38 +627,16 @@ export function CheckoutPageClient() {
     setErrorMsg('');
     if (!validateCheckoutForm()) return;
 
+    if (paymentMethod === 'paypal') {
+      document
+        .getElementById('paypal-payment-panel')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const normalizedShipping: AddressDetails = {
-        firstName: shippingAddress.firstName.trim(),
-        lastName: shippingAddress.lastName.trim(),
-        companyName: shippingAddress.companyName?.trim() || '',
-        email: shippingAddress.email.trim().toLowerCase(),
-        phone: shippingAddress.phone.trim(),
-        addressLine1: shippingAddress.addressLine1.trim(),
-        addressLine2: shippingAddress.addressLine2?.trim() || '',
-        city: shippingAddress.city.trim(),
-        state: shippingAddress.state.trim(),
-        postalCode: shippingAddress.postalCode.trim(),
-        country: shippingAddress.country.trim(),
-        deliveryInstructions: shippingAddress.deliveryInstructions?.trim() || '',
-      };
-
-      const normalizedBilling: AddressDetails = billingSameAsShipping
-        ? { ...normalizedShipping, deliveryInstructions: '' }
-        : {
-            firstName: billingAddress.firstName.trim(),
-            lastName: billingAddress.lastName.trim(),
-            companyName: billingAddress.companyName?.trim() || '',
-            email: billingAddress.email.trim().toLowerCase(),
-            phone: billingAddress.phone.trim(),
-            addressLine1: billingAddress.addressLine1.trim(),
-            addressLine2: billingAddress.addressLine2?.trim() || '',
-            city: billingAddress.city.trim(),
-            state: billingAddress.state.trim(),
-            postalCode: billingAddress.postalCode.trim(),
-            country: billingAddress.country.trim(),
-          };
+      const basePayload = buildNormalizedPayPalPayload();
 
       let paymentDetails: PaymentDetails | undefined;
       if (paymentMethod === 'card') {
@@ -613,20 +656,7 @@ export function CheckoutPageClient() {
       }
 
       const result = await orderService.createOrder({
-        customer: {
-          firstName: customer.firstName.trim(),
-          lastName: customer.lastName.trim(),
-          email: customer.email.trim().toLowerCase(),
-          phone: customer.phone.trim(),
-          alternatePhone: customer.alternatePhone?.trim() || '',
-          companyName: customer.companyName?.trim() || '',
-          accountType: customer.accountType,
-          orderNotes: customer.orderNotes?.trim() || '',
-        },
-        shippingAddress: normalizedShipping,
-        billingSameAsShipping,
-        billingAddress: normalizedBilling,
-        shippingType: cart.shippingType,
+        ...basePayload,
         paymentMethod,
         paymentDetails,
       });
@@ -782,9 +812,20 @@ export function CheckoutPageClient() {
                   </div>
 
                   <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
-                      Order {confirmedOrder.status} • Fitment Queued
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+                        Order {confirmedOrder.status} • Fitment Queued
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
+                          confirmedOrder.paymentStatus === 'paid'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-yellow-100 text-[#8a6b00]'
+                        }`}
+                      >
+                        Payment: {confirmedOrder.paymentStatus}
+                      </span>
+                    </div>
                     <h2 className="mt-1.5 text-xl font-black tracking-tight text-neutral-900 sm:text-2xl">
                       Thank you, {confirmedOrder.customer.firstName} {confirmedOrder.customer.lastName}!
                     </h2>
@@ -974,6 +1015,16 @@ export function CheckoutPageClient() {
                   • <span className="font-bold text-neutral-900">Payment:</span>{' '}
                   {PAYMENT_METHODS.find((m) => m.id === confirmedOrder.paymentMethod)?.title ||
                     confirmedOrder.paymentMethod}
+                  {confirmedOrder.paymentMethod === 'paypal' &&
+                    confirmedOrder.paymentDetails?.paypalCaptureId && (
+                      <span className="ml-1 font-mono font-bold text-emerald-800">
+                        (PayPal Txn #{confirmedOrder.paymentDetails.paypalCaptureId}
+                        {confirmedOrder.paymentDetails.paypalPayerEmail
+                          ? ` • ${confirmedOrder.paymentDetails.paypalPayerEmail}`
+                          : ''}
+                        )
+                      </span>
+                    )}
                   {confirmedOrder.paymentMethod === 'card' &&
                     confirmedOrder.paymentDetails?.cardLast4 && (
                       <span className="ml-1 font-mono font-bold text-neutral-950">
@@ -2038,7 +2089,7 @@ export function CheckoutPageClient() {
                 isComplete={paymentComplete}
                 delay={0.18}
               >
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {PAYMENT_METHODS.map((method) => {
                     const active = paymentMethod === method.id;
                     return (
@@ -2095,6 +2146,27 @@ export function CheckoutPageClient() {
 
                 {/* Animated Payment Panel Switcher */}
                 <AnimatePresence mode="wait" initial={false}>
+                  {paymentMethod === 'paypal' && (
+                    <motion.div
+                      key="payment-paypal"
+                      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                      transition={{ duration: 0.25, ease: AUTOMOBILIC_EASE }}
+                      className="mt-5"
+                    >
+                      <PayPalCheckoutButtons
+                        grandTotal={summary.grandTotal}
+                        disabled={isUpdatingShipping}
+                        validateForm={validateCheckoutForm}
+                        buildPayload={buildNormalizedPayPalPayload}
+                        onOrderConfirmed={handlePayPalOrderConfirmed}
+                        onError={(msg) => setErrorMsg(msg)}
+                        onProcessingChange={setIsSubmitting}
+                      />
+                    </motion.div>
+                  )}
+
                   {paymentMethod === 'card' && (
                     <motion.div
                       key="payment-card"
@@ -2506,8 +2578,10 @@ export function CheckoutPageClient() {
                     )}
                     <span>
                       {isSubmitting
-                        ? 'Processing Order...'
-                        : `Place Order • $${summary.grandTotal.toFixed(2)}`}
+                        ? 'Processing Payment...'
+                        : paymentMethod === 'paypal'
+                          ? `Continue to PayPal • $${summary.grandTotal.toFixed(2)}`
+                          : `Place Order • $${summary.grandTotal.toFixed(2)}`}
                     </span>
                   </motion.button>
 

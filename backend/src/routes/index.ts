@@ -6,6 +6,7 @@ import cartRoutes from './cart.routes';
 import assistantRoutes from './assistant.routes';
 import orderRoutes from './order.routes';
 import adminRoutes from './admin.routes';
+import paypalRoutes from './paypal.routes';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/cart', cartRoutes);
 router.use('/assistant', assistantRoutes);
 router.use('/orders', orderRoutes);
 router.use('/admin', adminRoutes);
+router.use('/payments/paypal', paypalRoutes);
 
 export default router;
