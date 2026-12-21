@@ -272,5 +272,6 @@ const OrderSchema = new Schema<IOrder>(
 );
 
 OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ status: 1, createdAt: -1, _id: -1 });
 
 export const Order = mongoose.model<IOrder>('Order', OrderSchema);

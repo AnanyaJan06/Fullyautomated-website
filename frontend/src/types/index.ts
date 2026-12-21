@@ -69,6 +69,26 @@ export interface AdminOverview {
   recentOrders: AdminRecentOrder[];
 }
 
+export interface AdminOrdersResponse {
+  orders: AdminRecentOrder[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  };
+}
+
+export interface AdminOrderFilters {
+  search?: string;
+  status?: AdminOrderStatus | '';
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
 export interface AutomationTask {
   _id: string;
   name: string;

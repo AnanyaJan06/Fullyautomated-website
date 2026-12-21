@@ -190,7 +190,7 @@ function CartLoadingSkeleton() {
 const INPUT_CLASS =
   'mt-1.5 h-10 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#eab308] focus:ring-2 focus:ring-[#eab308]/20 sm:text-sm';
 
-export function OrderPageClient() {
+export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: string }) {
   const router = useRouter();
   const [cart, setCart] = useState<CartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -506,113 +506,14 @@ export function OrderPageClient() {
 
   return (
     <main className="min-h-screen bg-neutral-50 pb-16">
-      {/* Top Banner & 3-Step Order Progress Header */}
-      <div className="bg-neutral-950 text-white shadow-sm">
-        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400"
-          >
-            <Link href="/" className="transition hover:text-white">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/parts" className="transition hover:text-white">
-              Shop
-            </Link>
-            <span>/</span>
-            <span className="font-bold text-white">Order Details</span>
-          </nav>
-
-          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center lg:gap-6">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#facc15] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-neutral-950 sm:text-[11px]">
-                Automobilic Parts Order
-              </span>
-              <h1 className="mt-2.5 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
-                Order Details &amp; Shopping Cart
-              </h1>
-              <p className="mt-1 text-xs text-neutral-300 sm:text-sm">
-                Review your parts, verify VIN fitment and warranty coverage, and provide your customer information before checkout.
-              </p>
-            </div>
-
-            {/* 3-Step Progress Bar */}
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs sm:gap-4 sm:p-4">
-              <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2.5 sm:text-left">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-xs font-black text-neutral-950">
-                  ✓
-                </span>
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase text-emerald-400">
-                    Step 1
-                  </span>
-                  <span className="block text-[11px] font-bold leading-tight text-white sm:text-xs">
-                    Parts Selected
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2.5 sm:text-left">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#facc15] text-xs font-black text-neutral-950">
-                  2
-                </span>
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase text-[#facc15]">
-                    Step 2
-                  </span>
-                  <span className="block text-[11px] font-bold leading-tight text-white sm:text-xs">
-                    Order &amp; Customer Info
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center gap-1.5 text-center opacity-75 sm:flex-row sm:gap-2.5 sm:text-left">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-neutral-500 text-xs font-black text-neutral-300">
-                  3
-                </span>
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase text-neutral-400">
-                    Step 3
-                  </span>
-                  <span className="block text-[11px] font-bold leading-tight text-neutral-200 sm:text-xs">
-                    Checkout &amp; Dispatch
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Guarantees Strip */}
-          <div className="mt-5 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 text-xs sm:mt-6 sm:grid-cols-3">
-            <div className="flex items-start gap-2.5 text-neutral-200 sm:items-center">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 font-bold text-emerald-400">
-                ✓
-              </span>
-              <span>
-                <strong className="text-white">No core deposit:</strong> No core charge is added to your order.
-              </span>
-            </div>
-            <div className="flex items-start gap-2.5 text-neutral-200 sm:items-center">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/15 font-bold text-yellow-300">
-                🛡️
-              </span>
-              <span>
-                <strong className="text-white">VIN fitment check:</strong> Add your VIN so the part can be checked before dispatch.
-              </span>
-            </div>
-            <div className="flex items-start gap-2.5 text-neutral-200 sm:items-center">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-yellow-400/15 font-bold text-yellow-300">
-                🚚
-              </span>
-              <span>
-                <strong className="text-white">Flexible delivery:</strong> Separate shipping &amp; billing addresses supported at checkout.
-              </span>
-            </div>
-          </div>
-        </div>
+      <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-neutral-500">
+          <Link href="/" className="transition hover:text-neutral-900">Home</Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-semibold text-neutral-800">{pageTitle}</span>
+        </nav>
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">{pageTitle}</h1>
       </div>
-
       <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:px-8">
         {errorMsg && (
           <div
@@ -789,12 +690,6 @@ export function OrderPageClient() {
                             </span>
                           </div>
                         </div>
-
-                        {item.description && (
-                          <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
-                            {item.description}
-                          </p>
-                        )}
 
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-3">
                           <div className="flex items-center gap-2">

@@ -1,11 +1,25 @@
 import { apiFetcher } from '@/lib/api';
-import type { AdminOverview, AdminPartPayload, ApiResponse, DatabasePart } from '@/types';
+import type { AdminOrderFilters, AdminOrdersResponse, AdminOverview, AdminPartPayload, ApiResponse, DatabasePart } from '@/types';
 import { authService } from './auth.service';
 
 export const adminService = {
   getOverview(): Promise<ApiResponse<AdminOverview>> {
     const token = authService.getToken();
     return apiFetcher<ApiResponse<AdminOverview>>('/admin/dashboard/overview', {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: 'no-store',
+    });
+  },
+
+  getOrders(filters: AdminOrderFilters = {}): Promise<ApiResponse<AdminOrdersResponse>> {
+    const token = authService.getToken();
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') params.set(key, String(value));
+    });
+    const query = params.toString();
+    return apiFetcher<ApiResponse<AdminOrdersResponse>>(`/admin/orders${query ? `?${query}` : ''}`, {
       method: 'GET',
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       cache: 'no-store',
