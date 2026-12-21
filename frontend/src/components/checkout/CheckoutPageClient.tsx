@@ -2,9 +2,29 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cartService } from '@/services/cart.service';
 import { authService } from '@/services/auth.service';
 import { orderService } from '@/services/order.service';
+import {
+  AUTOMOBILIC_EASE,
+  AnimatedPrice,
+  FIELD_CLASS,
+  IconCheck,
+  IconCreditCard,
+  IconLock,
+  IconMapPin,
+  IconPhone,
+  IconPrinter,
+  IconReceipt,
+  IconSpinner,
+  IconTruck,
+  IconUser,
+  LiveCardPreview,
+  OrderHeroBanner,
+  SectionCard,
+  TEXTAREA_CLASS,
+} from '@/components/order/OrderCheckoutUI';
 import type {
   AccountType,
   AddressDetails,
@@ -93,19 +113,19 @@ const PAYMENT_METHODS: {
   {
     id: 'card',
     title: 'Credit / Debit Card',
-    subtitle: 'Visa, MasterCard, American Express, Discover — verified at dispatch',
+    subtitle: 'Visa, MasterCard, Amex & Discover — verified at dispatch',
     badge: 'Most Popular',
   },
   {
     id: 'invoice',
-    title: 'Commercial Shop Invoice / PO',
-    subtitle: 'Net-30 commercial billing for verified repair shops & fleet accounts',
+    title: 'Commercial Shop Invoice',
+    subtitle: 'Net-30 billing for verified repair shops & fleet accounts',
     badge: 'Shops & Fleets',
   },
   {
     id: 'financing',
-    title: 'Flexible Monthly Financing',
-    subtitle: 'Split engine & transmission purchases into monthly installments',
+    title: 'Monthly Financing',
+    subtitle: 'Split engine & transmission purchases into monthly plans',
     badge: '0% APR Options',
   },
 ];
@@ -124,9 +144,6 @@ const EMPTY_ADDRESS: AddressDetails = {
   country: 'United States',
   deliveryInstructions: '',
 };
-
-const INPUT_CLASS =
-  'mt-1.5 h-10 w-full rounded-xl border border-neutral-200 bg-white px-3.5 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#eab308] focus:ring-2 focus:ring-[#eab308]/20 sm:text-sm';
 
 function splitFullName(fullName?: string): { firstName: string; lastName: string } {
   const cleaned = (fullName || '').trim();
@@ -179,29 +196,17 @@ function passesLuhnCheck(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-function CheckoutSpinner({ className = 'h-4 w-4' }: { className?: string }) {
+function isAddressComplete(addr: AddressDetails): boolean {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      className={`animate-spin ${className}`}
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="9"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        className="opacity-25"
-      />
-      <path
-        d="M21 12a9 9 0 0 0-9-9"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-    </svg>
+    Boolean(addr.firstName.trim()) &&
+    Boolean(addr.lastName.trim()) &&
+    EMAIL_REGEX.test(addr.email.trim()) &&
+    addr.phone.replace(/\D/g, '').length >= 7 &&
+    addr.addressLine1.trim().length >= 3 &&
+    Boolean(addr.city.trim()) &&
+    Boolean(addr.state.trim()) &&
+    addr.postalCode.trim().length >= 3 &&
+    Boolean(addr.country.trim())
   );
 }
 
@@ -219,12 +224,12 @@ function CheckoutSkeleton() {
             key={index}
             className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm"
           >
-            <div className="h-5 w-44 rounded skeleton-shimmer" />
+            <div className="h-5 w-48 rounded skeleton-shimmer" />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="h-10 rounded-xl skeleton-shimmer" />
-              <div className="h-10 rounded-xl skeleton-shimmer" />
-              <div className="h-10 rounded-xl skeleton-shimmer" />
-              <div className="h-10 rounded-xl skeleton-shimmer" />
+              <div className="h-11 rounded-xl skeleton-shimmer" />
+              <div className="h-11 rounded-xl skeleton-shimmer" />
+              <div className="h-11 rounded-xl skeleton-shimmer" />
+              <div className="h-11 rounded-xl skeleton-shimmer" />
             </div>
           </div>
         ))}
@@ -242,6 +247,7 @@ function CheckoutSkeleton() {
 }
 
 export function CheckoutPageClient() {
+  const reduceMotion = useReducedMotion();
   const [cart, setCart] = useState<CartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdatingShipping, setIsUpdatingShipping] = useState(false);
@@ -278,6 +284,7 @@ export function CheckoutPageClient() {
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
+  const [isCvvFocused, setIsCvvFocused] = useState(false);
   const [poNumber, setPoNumber] = useState('');
 
   useEffect(() => {
@@ -542,6 +549,7 @@ export function CheckoutPageClient() {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setErrorMsg('Please complete all required highlighted fields before placing your order.');
+      window.scrollTo({ top: 180, behavior: 'smooth' });
       return false;
     }
     return true;
@@ -629,6 +637,7 @@ export function CheckoutPageClient() {
       setCardNumber('');
       setCardExpiry('');
       setCardCvv('');
+      setIsCvvFocused(false);
 
       setCart(result.cart);
       setConfirmedOrder(result.order);
@@ -656,145 +665,153 @@ export function CheckoutPageClient() {
     grandTotal: 0,
   };
 
+  // Real-time section readiness calculations
+  const contactComplete =
+    Boolean(customer.firstName.trim()) &&
+    Boolean(customer.lastName.trim()) &&
+    EMAIL_REGEX.test(customer.email.trim()) &&
+    customer.phone.replace(/\D/g, '').length >= 7;
+
+  const shippingComplete = isAddressComplete(shippingAddress);
+  const billingComplete = billingSameAsShipping
+    ? shippingComplete
+    : isAddressComplete(billingAddress);
+
+  const cardDigits = cardNumber.replace(/\D/g, '');
+  const detectedBrand = detectCardBrand(cardDigits);
+  const cardExpiryMatch = cardExpiry.trim().match(/^(\d{2})\/(\d{2})$/);
+  const cardExpiryValid = (() => {
+    if (!cardExpiryMatch) return false;
+    const m = Number(cardExpiryMatch[1]);
+    const y = 2000 + Number(cardExpiryMatch[2]);
+    const now = new Date();
+    return (
+      m >= 1 &&
+      m <= 12 &&
+      (y > now.getFullYear() || (y === now.getFullYear() && m >= now.getMonth() + 1))
+    );
+  })();
+
+  const paymentComplete =
+    paymentMethod !== 'card'
+      ? true
+      : cardholderName.trim().length >= 2 &&
+        cardDigits.length >= 13 &&
+        passesLuhnCheck(cardDigits) &&
+        cardExpiryValid &&
+        cardCvv.replace(/\D/g, '').length >= (detectedBrand === 'American Express' ? 4 : 3);
+
+  const completedSectionsCount = [
+    contactComplete,
+    shippingComplete,
+    billingComplete,
+    paymentComplete,
+  ].filter(Boolean).length;
+
   return (
-    <main className="min-h-screen bg-neutral-50 pb-16">
-      {/* Dark Hero Banner & 3-Step Progress Header */}
-      <div className="bg-neutral-950 text-white shadow-sm">
-        <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400"
-          >
-            <Link href="/" className="transition hover:text-white">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/cart" className="transition hover:text-white">
-              Order Details
-            </Link>
-            <span>/</span>
-            <span className="font-bold text-white">Checkout</span>
-          </nav>
-
-          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center lg:gap-6">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#facc15] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-neutral-950 sm:text-[11px]">
-                Automobilic Secure Checkout
-              </span>
-              <h1 className="mt-2.5 text-2xl font-black tracking-tight sm:text-3xl lg:text-4xl">
-                {confirmedOrder ? 'Order Confirmed' : 'Shipping & Billing Checkout'}
-              </h1>
-              <p className="mt-1 text-xs text-neutral-300 sm:text-sm">
-                {confirmedOrder
-                  ? `Order #${confirmedOrder.orderNumber} has been recorded and queued for VIN verification and warehouse dispatch.`
-                  : 'Complete your shipping address, billing address, and contact details to finalize your parts order.'}
-              </p>
-            </div>
-
-            {/* 3-Step Progress Bar */}
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs sm:gap-4 sm:p-4">
-              <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2.5 sm:text-left">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-xs font-black text-neutral-950">
-                  ✓
-                </span>
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase text-emerald-400">
-                    Step 1
-                  </span>
-                  <span className="block text-[11px] font-bold leading-tight text-white sm:text-xs">
-                    Parts Selected
-                  </span>
-                </div>
-              </div>
-
-              <Link
-                href="/cart"
-                className="flex flex-col items-center gap-1.5 text-center transition hover:opacity-90 sm:flex-row sm:gap-2.5 sm:text-left"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-xs font-black text-neutral-950">
-                  ✓
-                </span>
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase text-emerald-400">
-                    Step 2
-                  </span>
-                  <span className="block text-[11px] font-bold leading-tight text-white sm:text-xs">
-                    Order &amp; Customer Info
-                  </span>
-                </div>
-              </Link>
-
-              <div className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2.5 sm:text-left">
-                <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black text-neutral-950 ${
-                    confirmedOrder ? 'bg-emerald-500' : 'bg-[#facc15]'
-                  }`}
-                >
-                  {confirmedOrder ? '✓' : '3'}
-                </span>
-                <div className="min-w-0">
-                  <span
-                    className={`block text-[10px] font-bold uppercase ${
-                      confirmedOrder ? 'text-emerald-400' : 'text-[#facc15]'
-                    }`}
-                  >
-                    Step 3
-                  </span>
-                  <span className="block text-[11px] font-bold leading-tight text-white sm:text-xs">
-                    Checkout &amp; Dispatch
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <main className="min-h-screen bg-neutral-50 pb-20">
+      <OrderHeroBanner
+        badge="Automobilic Secure Checkout"
+        title={confirmedOrder ? 'Order Confirmed' : 'Shipping, Billing & Payment'}
+        subtitle={
+          confirmedOrder
+            ? `Order #${confirmedOrder.orderNumber} has been recorded and queued for VIN verification and warehouse dispatch.`
+            : 'Complete your shipping address, billing address, and payment details to lock fitment and dispatch your parts.'
+        }
+        currentStep={confirmedOrder ? 4 : 3}
+        breadcrumbs={[
+          { label: 'Home', href: '/' },
+          { label: 'Order Details', href: '/cart' },
+          { label: confirmedOrder ? 'Confirmation' : 'Checkout' },
+        ]}
+      />
 
       <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        {errorMsg && (
-          <div
-            role="alert"
-            className="animate-scale-in mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800"
-          >
-            <span>{errorMsg}</span>
-            <button
-              type="button"
-              onClick={() => setErrorMsg('')}
-              className="font-bold text-red-950 underline"
+        <AnimatePresence>
+          {errorMsg && (
+            <motion.div
+              role="alert"
+              initial={reduceMotion ? false : { opacity: 0, y: -8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.22, ease: AUTOMOBILIC_EASE }}
+              className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-xs font-semibold text-red-800 shadow-sm"
             >
-              Dismiss
-            </button>
-          </div>
-        )}
+              <span>{errorMsg}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMsg('')}
+                className="shrink-0 font-bold text-red-950 underline hover:opacity-80"
+              >
+                Dismiss
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        {/* Order Confirmation Screen */}
+        {/* Celebratory Order Confirmation Screen */}
         {confirmedOrder ? (
-          <div className="animate-scale-in space-y-6">
-            <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-center">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: AUTOMOBILIC_EASE }}
+            className="space-y-6"
+          >
+            <div className="relative overflow-hidden rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-9">
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-[#facc15] to-emerald-500"
+              />
+
+              <div className="flex flex-col justify-between gap-5 border-b border-neutral-200 pb-6 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xl font-black text-white">
-                    ✓
-                  </span>
+                  <div className="relative flex h-13 w-13 shrink-0 items-center justify-center">
+                    {!reduceMotion && (
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ scale: 0.8, opacity: 0.65 }}
+                        animate={{ scale: 1.55, opacity: 0 }}
+                        transition={{ duration: 1.2, ease: 'easeOut' }}
+                        className="absolute inset-0 rounded-full bg-emerald-400"
+                      />
+                    )}
+                    <motion.span
+                      initial={reduceMotion ? false : { scale: 0.6, rotate: -15 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ duration: 0.45, ease: AUTOMOBILIC_EASE }}
+                      className="relative flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white shadow-md"
+                    >
+                      <IconCheck className="h-6 w-6" />
+                    </motion.span>
+                  </div>
+
                   <div>
-                    <span className="inline-block rounded-full bg-emerald-100 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
                       Order {confirmedOrder.status} • Fitment Queued
                     </span>
-                    <h2 className="mt-1.5 text-xl font-black text-neutral-900 sm:text-2xl">
+                    <h2 className="mt-1.5 text-xl font-black tracking-tight text-neutral-900 sm:text-2xl">
                       Thank you, {confirmedOrder.customer.firstName} {confirmedOrder.customer.lastName}!
                     </h2>
                     <p className="mt-1 text-xs text-neutral-500">
                       Order{' '}
-                      <strong className="font-mono font-extrabold text-neutral-900">
+                      <strong className="font-mono font-extrabold text-neutral-950">
                         #{confirmedOrder.orderNumber}
                       </strong>{' '}
-                      • Placed on {new Date(confirmedOrder.createdAt).toLocaleString()} • Confirmation sent to{' '}
+                      • Placed on {new Date(confirmedOrder.createdAt).toLocaleString()} • Receipt sent to{' '}
                       <strong className="text-neutral-800">{confirmedOrder.customer.email}</strong>
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5">
+                <div className="flex flex-wrap gap-2.5 print:hidden">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-800 transition hover:border-neutral-950 hover:bg-neutral-50"
+                  >
+                    <IconPrinter className="h-4 w-4" />
+                    <span>Print Receipt</span>
+                  </button>
                   <Link
                     href="/cart"
                     className="inline-flex items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950"
@@ -803,91 +820,119 @@ export function CheckoutPageClient() {
                   </Link>
                   <Link
                     href="/parts"
-                    className="inline-flex items-center justify-center rounded-xl bg-[#facc15] px-5 py-2.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab308]"
+                    className="inline-flex items-center justify-center rounded-xl bg-[#facc15] px-5 py-2.5 text-xs font-extrabold text-neutral-950 shadow-sm transition hover:bg-[#eab308]"
                   >
                     Continue Shopping →
                   </Link>
                 </div>
               </div>
 
-              {/* Customer, Shipping & Billing Summary Cards */}
+              {/* Staggered Customer, Shipping & Billing Summary Cards */}
               <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00]">
-                    Customer Details
-                  </span>
-                  <p className="mt-1.5 font-bold text-neutral-900">
-                    {confirmedOrder.customer.firstName} {confirmedOrder.customer.lastName}
-                  </p>
-                  {confirmedOrder.customer.companyName && (
-                    <p className="text-neutral-600">{confirmedOrder.customer.companyName}</p>
-                  )}
-                  <p className="mt-1 text-neutral-600">{confirmedOrder.customer.email}</p>
-                  <p className="text-neutral-600">{confirmedOrder.customer.phone}</p>
-                  {confirmedOrder.customer.alternatePhone && (
-                    <p className="text-neutral-500">
-                      Alt: {confirmedOrder.customer.alternatePhone}
-                    </p>
-                  )}
-                </div>
-
-                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00]">
-                    Shipping Address
-                  </span>
-                  <p className="mt-1.5 font-bold text-neutral-900">
-                    {confirmedOrder.shippingAddress.firstName}{' '}
-                    {confirmedOrder.shippingAddress.lastName}
-                  </p>
-                  {confirmedOrder.shippingAddress.companyName && (
-                    <p className="text-neutral-600">
-                      {confirmedOrder.shippingAddress.companyName}
-                    </p>
-                  )}
-                  <p className="mt-1 text-neutral-600">
-                    {confirmedOrder.shippingAddress.addressLine1}
-                    {confirmedOrder.shippingAddress.addressLine2
-                      ? `, ${confirmedOrder.shippingAddress.addressLine2}`
-                      : ''}
-                  </p>
-                  <p className="text-neutral-600">
-                    {confirmedOrder.shippingAddress.city}, {confirmedOrder.shippingAddress.state}{' '}
-                    {confirmedOrder.shippingAddress.postalCode}
-                  </p>
-                  <p className="text-neutral-600">{confirmedOrder.shippingAddress.country}</p>
-                  <p className="mt-1 text-neutral-500">
-                    Tel: {confirmedOrder.shippingAddress.phone}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00]">
-                    Billing Address
-                  </span>
-                  <p className="mt-1.5 font-bold text-neutral-900">
-                    {confirmedOrder.billingAddress.firstName}{' '}
-                    {confirmedOrder.billingAddress.lastName}
-                  </p>
-                  {confirmedOrder.billingAddress.companyName && (
-                    <p className="text-neutral-600">
-                      {confirmedOrder.billingAddress.companyName}
-                    </p>
-                  )}
-                  <p className="mt-1 text-neutral-600">
-                    {confirmedOrder.billingAddress.addressLine1}
-                    {confirmedOrder.billingAddress.addressLine2
-                      ? `, ${confirmedOrder.billingAddress.addressLine2}`
-                      : ''}
-                  </p>
-                  <p className="text-neutral-600">
-                    {confirmedOrder.billingAddress.city}, {confirmedOrder.billingAddress.state}{' '}
-                    {confirmedOrder.billingAddress.postalCode}
-                  </p>
-                  <p className="text-neutral-600">{confirmedOrder.billingAddress.country}</p>
-                  <p className="mt-1 text-neutral-500">
-                    {confirmedOrder.billingAddress.email} • {confirmedOrder.billingAddress.phone}
-                  </p>
-                </div>
+                {[
+                  {
+                    label: 'Customer Details',
+                    icon: <IconUser className="h-4 w-4 text-[#8a6b00]" />,
+                    content: (
+                      <>
+                        <p className="mt-2 font-bold text-neutral-900">
+                          {confirmedOrder.customer.firstName} {confirmedOrder.customer.lastName}
+                        </p>
+                        {confirmedOrder.customer.companyName && (
+                          <p className="text-neutral-600">{confirmedOrder.customer.companyName}</p>
+                        )}
+                        <p className="mt-1 text-neutral-600">{confirmedOrder.customer.email}</p>
+                        <p className="text-neutral-600">{confirmedOrder.customer.phone}</p>
+                        {confirmedOrder.customer.alternatePhone && (
+                          <p className="text-neutral-500">
+                            Alt: {confirmedOrder.customer.alternatePhone}
+                          </p>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    label: 'Shipping Address',
+                    icon: <IconMapPin className="h-4 w-4 text-[#8a6b00]" />,
+                    content: (
+                      <>
+                        <p className="mt-2 font-bold text-neutral-900">
+                          {confirmedOrder.shippingAddress.firstName}{' '}
+                          {confirmedOrder.shippingAddress.lastName}
+                        </p>
+                        {confirmedOrder.shippingAddress.companyName && (
+                          <p className="text-neutral-600">
+                            {confirmedOrder.shippingAddress.companyName}
+                          </p>
+                        )}
+                        <p className="mt-1 text-neutral-600">
+                          {confirmedOrder.shippingAddress.addressLine1}
+                          {confirmedOrder.shippingAddress.addressLine2
+                            ? `, ${confirmedOrder.shippingAddress.addressLine2}`
+                            : ''}
+                        </p>
+                        <p className="text-neutral-600">
+                          {confirmedOrder.shippingAddress.city},{' '}
+                          {confirmedOrder.shippingAddress.state}{' '}
+                          {confirmedOrder.shippingAddress.postalCode}
+                        </p>
+                        <p className="text-neutral-600">{confirmedOrder.shippingAddress.country}</p>
+                        <p className="mt-1 text-neutral-500">
+                          Tel: {confirmedOrder.shippingAddress.phone}
+                        </p>
+                      </>
+                    ),
+                  },
+                  {
+                    label: 'Billing Address',
+                    icon: <IconReceipt className="h-4 w-4 text-[#8a6b00]" />,
+                    content: (
+                      <>
+                        <p className="mt-2 font-bold text-neutral-900">
+                          {confirmedOrder.billingAddress.firstName}{' '}
+                          {confirmedOrder.billingAddress.lastName}
+                        </p>
+                        {confirmedOrder.billingAddress.companyName && (
+                          <p className="text-neutral-600">
+                            {confirmedOrder.billingAddress.companyName}
+                          </p>
+                        )}
+                        <p className="mt-1 text-neutral-600">
+                          {confirmedOrder.billingAddress.addressLine1}
+                          {confirmedOrder.billingAddress.addressLine2
+                            ? `, ${confirmedOrder.billingAddress.addressLine2}`
+                            : ''}
+                        </p>
+                        <p className="text-neutral-600">
+                          {confirmedOrder.billingAddress.city},{' '}
+                          {confirmedOrder.billingAddress.state}{' '}
+                          {confirmedOrder.billingAddress.postalCode}
+                        </p>
+                        <p className="text-neutral-600">{confirmedOrder.billingAddress.country}</p>
+                        <p className="mt-1 text-neutral-500">
+                          {confirmedOrder.billingAddress.email} •{' '}
+                          {confirmedOrder.billingAddress.phone}
+                        </p>
+                      </>
+                    ),
+                  },
+                ].map((card, idx) => (
+                  <motion.div
+                    key={card.label}
+                    initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: 0.1 + idx * 0.06, ease: AUTOMOBILIC_EASE }}
+                    className="rounded-xl border border-neutral-200/90 bg-neutral-50/80 p-4 text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      {card.icon}
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00]">
+                        {card.label}
+                      </span>
+                    </div>
+                    {card.content}
+                  </motion.div>
+                ))}
               </div>
 
               {/* Ordered Items */}
@@ -899,7 +944,7 @@ export function CheckoutPageClient() {
                   {confirmedOrder.items.map((item) => (
                     <div
                       key={item.partId}
-                      className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs"
+                      className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 text-xs"
                     >
                       <p className="font-bold text-neutral-900">{item.part}</p>
                       <p className="mt-0.5 font-mono text-[11px] text-neutral-500">
@@ -910,12 +955,14 @@ export function CheckoutPageClient() {
                           Fits: {item.year} {item.make} {item.model}
                         </p>
                       )}
-                      {item.vin && (
-                        <p className="mt-1 font-mono text-[11px] font-bold text-emerald-700">VIN: {item.vin}</p>
-                      )}
-                      <p className="mt-1 font-bold tabular-nums text-[#8a6b00]">
+                      <p className="mt-1.5 font-extrabold tabular-nums text-[#8a6b00]">
                         Qty: {item.quantity} • ${item.lineSubtotal.toFixed(2)}
                       </p>
+                      {item.vin && (
+                        <p className="mt-1 font-mono text-[11px] font-bold text-emerald-700">
+                          VIN: {item.vin}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -933,7 +980,7 @@ export function CheckoutPageClient() {
                     confirmedOrder.paymentMethod}
                   {confirmedOrder.paymentMethod === 'card' &&
                     confirmedOrder.paymentDetails?.cardLast4 && (
-                      <span className="ml-1 font-mono font-bold text-neutral-900">
+                      <span className="ml-1 font-mono font-bold text-neutral-950">
                         ({confirmedOrder.paymentDetails.cardBrand || 'Card'} ••••{' '}
                         {confirmedOrder.paymentDetails.cardLast4}
                         {confirmedOrder.paymentDetails.expiryMonth &&
@@ -945,7 +992,7 @@ export function CheckoutPageClient() {
                     )}
                   {confirmedOrder.paymentMethod === 'invoice' &&
                     confirmedOrder.paymentDetails?.poNumber && (
-                      <span className="ml-1 font-mono font-bold text-neutral-900">
+                      <span className="ml-1 font-mono font-bold text-neutral-950">
                         (PO #{confirmedOrder.paymentDetails.poNumber})
                       </span>
                     )}
@@ -958,21 +1005,28 @@ export function CheckoutPageClient() {
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         ) : isLoading && items.length === 0 ? (
           <CheckoutSkeleton />
         ) : items.length === 0 ? (
-          <div className="animate-fade-up rounded-2xl border border-neutral-200 bg-white p-10 text-center shadow-sm sm:p-14">
-            <h2 className="text-xl font-black text-neutral-900">No items ready for checkout</h2>
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: AUTOMOBILIC_EASE }}
+            className="rounded-2xl border border-neutral-200 bg-white p-10 text-center shadow-sm sm:p-16"
+          >
+            <h2 className="text-xl font-black tracking-tight text-neutral-900 sm:text-2xl">
+              No items ready for checkout
+            </h2>
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-neutral-500 sm:text-sm">
               Your cart is currently empty. Add auto parts from our catalog or review your order page first.
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/parts"
-                className="inline-flex items-center rounded-xl bg-[#facc15] px-6 py-3 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab308]"
+                className="inline-flex items-center rounded-xl bg-[#facc15] px-6 py-3 text-xs font-extrabold text-neutral-950 shadow-sm transition hover:-translate-y-0.5 hover:bg-[#eab308]"
               >
-                Browse Auto Parts
+                Browse Auto Parts →
               </Link>
               <Link
                 href="/cart"
@@ -981,44 +1035,35 @@ export function CheckoutPageClient() {
                 Return to Order Page
               </Link>
             </div>
-          </div>
+          </motion.div>
         ) : (
           <form
             onSubmit={handlePlaceOrder}
             noValidate
-            className="animate-fade-up grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start"
+            className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start"
           >
             {/* Left 8 Columns: Contact, Shipping Address, Billing Address, Payment */}
             <div className="space-y-6 lg:col-span-8">
               {/* Section 1: Customer & Contact Details */}
-              <section
-                aria-labelledby="checkout-contact-heading"
-                className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-7"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
-                  <div>
-                    <span className="inline-flex items-center rounded-md bg-yellow-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00] ring-1 ring-inset ring-yellow-200">
-                      Section 1 • Contact Details
-                    </span>
-                    <h2
-                      id="checkout-contact-heading"
-                      className="mt-2 text-lg font-black text-neutral-900"
-                    >
-                      Customer Contact Information
-                    </h2>
-                    <p className="mt-0.5 text-xs text-neutral-500">
-                      Pre-filled from your Order Page. Used for order confirmation and freight tracking alerts.
-                    </p>
-                  </div>
+              <SectionCard
+                headingId="checkout-contact-heading"
+                stepNumber="01"
+                badge="Contact Details"
+                title="Customer Contact Information"
+                subtitle="Pre-filled from your Order Page. Used for confirmation receipts and freight tracking alerts."
+                icon={<IconUser className="h-5 w-5" />}
+                isComplete={contactComplete}
+                delay={0.04}
+                headerAction={
                   <Link
                     href="/cart"
-                    className="text-xs font-bold text-[#8a6b00] hover:underline"
+                    className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-[#eab308] hover:text-neutral-950"
                   >
-                    ← Back to Order Page
+                    ← Edit Order Page
                   </Link>
-                </div>
-
-                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                }
+              >
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="checkout-cust-first"
@@ -1034,8 +1079,10 @@ export function CheckoutPageClient() {
                       value={customer.firstName}
                       onChange={(e) => updateCustomer('firstName', e.target.value)}
                       placeholder="Alex"
-                      className={`${INPUT_CLASS} ${
-                        fieldErrors['customer.firstName'] ? 'border-red-400' : ''
+                      className={`${FIELD_CLASS} ${
+                        fieldErrors['customer.firstName']
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                          : ''
                       }`}
                     />
                     {fieldErrors['customer.firstName'] && (
@@ -1060,8 +1107,10 @@ export function CheckoutPageClient() {
                       value={customer.lastName}
                       onChange={(e) => updateCustomer('lastName', e.target.value)}
                       placeholder="Mercer"
-                      className={`${INPUT_CLASS} ${
-                        fieldErrors['customer.lastName'] ? 'border-red-400' : ''
+                      className={`${FIELD_CLASS} ${
+                        fieldErrors['customer.lastName']
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                          : ''
                       }`}
                     />
                     {fieldErrors['customer.lastName'] && (
@@ -1086,8 +1135,10 @@ export function CheckoutPageClient() {
                       value={customer.email}
                       onChange={(e) => updateCustomer('email', e.target.value)}
                       placeholder="alex.mercer@example.com"
-                      className={`${INPUT_CLASS} ${
-                        fieldErrors['customer.email'] ? 'border-red-400' : ''
+                      className={`${FIELD_CLASS} ${
+                        fieldErrors['customer.email']
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                          : ''
                       }`}
                     />
                     {fieldErrors['customer.email'] && (
@@ -1112,8 +1163,10 @@ export function CheckoutPageClient() {
                       value={customer.phone}
                       onChange={(e) => updateCustomer('phone', e.target.value)}
                       placeholder="(800) 555-0199"
-                      className={`${INPUT_CLASS} ${
-                        fieldErrors['customer.phone'] ? 'border-red-400' : ''
+                      className={`${FIELD_CLASS} ${
+                        fieldErrors['customer.phone']
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                          : ''
                       }`}
                     />
                     {fieldErrors['customer.phone'] && (
@@ -1138,7 +1191,7 @@ export function CheckoutPageClient() {
                       value={customer.companyName || ''}
                       onChange={(e) => updateCustomer('companyName', e.target.value)}
                       placeholder="Mercer Performance Auto Repair"
-                      className={INPUT_CLASS}
+                      className={FIELD_CLASS}
                     />
                   </div>
 
@@ -1156,48 +1209,39 @@ export function CheckoutPageClient() {
                       value={customer.alternatePhone || ''}
                       onChange={(e) => updateCustomer('alternatePhone', e.target.value)}
                       placeholder="Secondary line or shop desk"
-                      className={INPUT_CLASS}
+                      className={FIELD_CLASS}
                     />
                   </div>
                 </div>
-              </section>
+              </SectionCard>
 
               {/* Section 2: Shipping Address */}
-              <section
-                aria-labelledby="shipping-address-heading"
-                className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-7"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
-                  <div>
-                    <span className="inline-flex items-center rounded-md bg-yellow-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00] ring-1 ring-inset ring-yellow-200">
-                      Section 2 • Freight Destination
-                    </span>
-                    <h2
-                      id="shipping-address-heading"
-                      className="mt-2 text-lg font-black text-neutral-900"
-                    >
-                      Shipping Address
-                    </h2>
-                    <p className="mt-0.5 text-xs text-neutral-500">
-                      Where should we deliver your parts? Enter the full street address and carrier contact details.
-                    </p>
-                  </div>
+              <SectionCard
+                headingId="shipping-address-heading"
+                stepNumber="02"
+                badge="Freight Destination"
+                title="Shipping Address"
+                subtitle="Enter the full delivery street address and carrier contact details for freight drop-off."
+                icon={<IconMapPin className="h-5 w-5" />}
+                isComplete={shippingComplete}
+                delay={0.1}
+                headerAction={
                   <button
                     type="button"
                     onClick={handleSyncContactToShipping}
-                    className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-[#eab308] hover:text-neutral-950"
+                    className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-[#eab308] hover:bg-yellow-50/60 hover:text-neutral-950"
                   >
                     Copy Contact Details
                   </button>
-                </div>
-
+                }
+              >
                 {/* Delivery Destination Selector */}
-                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label
-                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 text-xs transition ${
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 text-xs transition-all ${
                       cart?.shippingType !== 'residential'
-                        ? 'border-[#eab308] bg-yellow-50/70 ring-1 ring-[#eab308]'
-                        : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300'
+                        ? 'border-[#eab308] bg-yellow-50/75 ring-2 ring-[#facc15]/25'
+                        : 'border-neutral-200 bg-neutral-50/70 hover:border-neutral-300'
                     }`}
                   >
                     <input
@@ -1209,9 +1253,11 @@ export function CheckoutPageClient() {
                       className="mt-0.5 accent-[#eab308]"
                     />
                     <div className="flex-1">
-                      <div className="flex items-center justify-between gap-2 font-bold text-neutral-900">
+                      <div className="flex items-center justify-between gap-2 font-extrabold text-neutral-900">
                         <span>Commercial / Repair Shop</span>
-                        <span className="text-emerald-600">FREE</span>
+                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-700">
+                          FREE
+                        </span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-neutral-500">
                         Business address with dock or forklift bay access
@@ -1220,10 +1266,10 @@ export function CheckoutPageClient() {
                   </label>
 
                   <label
-                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 text-xs transition ${
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 text-xs transition-all ${
                       cart?.shippingType === 'residential'
-                        ? 'border-[#eab308] bg-yellow-50/70 ring-1 ring-[#eab308]'
-                        : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300'
+                        ? 'border-[#eab308] bg-yellow-50/75 ring-2 ring-[#facc15]/25'
+                        : 'border-neutral-200 bg-neutral-50/70 hover:border-neutral-300'
                     }`}
                   >
                     <input
@@ -1235,12 +1281,12 @@ export function CheckoutPageClient() {
                       className="mt-0.5 accent-[#eab308]"
                     />
                     <div className="flex-1">
-                      <div className="flex items-center justify-between gap-2 font-bold text-neutral-900">
+                      <div className="flex items-center justify-between gap-2 font-extrabold text-neutral-900">
                         <span>Residential Address</span>
-                        <span>$49.00</span>
+                        <span className="tabular-nums">$49.00</span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-neutral-500">
-                          Delivery to a home or residential address
+                        Delivery to a home or residential address
                       </p>
                     </div>
                   </label>
@@ -1264,8 +1310,10 @@ export function CheckoutPageClient() {
                         value={shippingAddress.firstName}
                         onChange={(e) => updateShipping('firstName', e.target.value)}
                         placeholder="Alex"
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['shipping.firstName'] ? 'border-red-400' : ''
+                        className={`${FIELD_CLASS} ${
+                          fieldErrors['shipping.firstName']
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                            : ''
                         }`}
                       />
                       {fieldErrors['shipping.firstName'] && (
@@ -1290,8 +1338,10 @@ export function CheckoutPageClient() {
                         value={shippingAddress.lastName}
                         onChange={(e) => updateShipping('lastName', e.target.value)}
                         placeholder="Mercer"
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['shipping.lastName'] ? 'border-red-400' : ''
+                        className={`${FIELD_CLASS} ${
+                          fieldErrors['shipping.lastName']
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                            : ''
                         }`}
                       />
                       {fieldErrors['shipping.lastName'] && (
@@ -1317,7 +1367,7 @@ export function CheckoutPageClient() {
                       value={shippingAddress.companyName || ''}
                       onChange={(e) => updateShipping('companyName', e.target.value)}
                       placeholder="e.g. Precision Drivetrain Service Center"
-                      className={INPUT_CLASS}
+                      className={FIELD_CLASS}
                     />
                   </div>
 
@@ -1337,8 +1387,10 @@ export function CheckoutPageClient() {
                         value={shippingAddress.email}
                         onChange={(e) => updateShipping('email', e.target.value)}
                         placeholder="receiving@example.com"
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['shipping.email'] ? 'border-red-400' : ''
+                        className={`${FIELD_CLASS} ${
+                          fieldErrors['shipping.email']
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                            : ''
                         }`}
                       />
                       {fieldErrors['shipping.email'] && (
@@ -1363,8 +1415,10 @@ export function CheckoutPageClient() {
                         value={shippingAddress.phone}
                         onChange={(e) => updateShipping('phone', e.target.value)}
                         placeholder="(800) 555-0199"
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['shipping.phone'] ? 'border-red-400' : ''
+                        className={`${FIELD_CLASS} ${
+                          fieldErrors['shipping.phone']
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                            : ''
                         }`}
                       />
                       {fieldErrors['shipping.phone'] && (
@@ -1390,8 +1444,10 @@ export function CheckoutPageClient() {
                       value={shippingAddress.addressLine1}
                       onChange={(e) => updateShipping('addressLine1', e.target.value)}
                       placeholder="742 Evergreen Industrial Pkwy"
-                      className={`${INPUT_CLASS} ${
-                        fieldErrors['shipping.addressLine1'] ? 'border-red-400' : ''
+                      className={`${FIELD_CLASS} ${
+                        fieldErrors['shipping.addressLine1']
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                          : ''
                       }`}
                     />
                     {fieldErrors['shipping.addressLine1'] && (
@@ -1416,7 +1472,7 @@ export function CheckoutPageClient() {
                       value={shippingAddress.addressLine2 || ''}
                       onChange={(e) => updateShipping('addressLine2', e.target.value)}
                       placeholder="Suite B / Service Bay 4"
-                      className={INPUT_CLASS}
+                      className={FIELD_CLASS}
                     />
                   </div>
 
@@ -1436,8 +1492,10 @@ export function CheckoutPageClient() {
                         value={shippingAddress.city}
                         onChange={(e) => updateShipping('city', e.target.value)}
                         placeholder="Detroit"
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['shipping.city'] ? 'border-red-400' : ''
+                        className={`${FIELD_CLASS} ${
+                          fieldErrors['shipping.city']
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                            : ''
                         }`}
                       />
                       {fieldErrors['shipping.city'] && (
@@ -1461,8 +1519,10 @@ export function CheckoutPageClient() {
                           autoComplete="shipping address-level1"
                           value={shippingAddress.state}
                           onChange={(e) => updateShipping('state', e.target.value)}
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['shipping.state'] ? 'border-red-400' : ''
+                          className={`${FIELD_CLASS} ${
+                            fieldErrors['shipping.state']
+                              ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                              : ''
                           }`}
                         >
                           <option value="">Select state...</option>
@@ -1481,8 +1541,10 @@ export function CheckoutPageClient() {
                           value={shippingAddress.state}
                           onChange={(e) => updateShipping('state', e.target.value)}
                           placeholder="State / Province / Region"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['shipping.state'] ? 'border-red-400' : ''
+                          className={`${FIELD_CLASS} ${
+                            fieldErrors['shipping.state']
+                              ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                              : ''
                           }`}
                         />
                       )}
@@ -1510,8 +1572,10 @@ export function CheckoutPageClient() {
                         value={shippingAddress.postalCode}
                         onChange={(e) => updateShipping('postalCode', e.target.value)}
                         placeholder="48202"
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['shipping.postalCode'] ? 'border-red-400' : ''
+                        className={`${FIELD_CLASS} ${
+                          fieldErrors['shipping.postalCode']
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                            : ''
                         }`}
                       />
                       {fieldErrors['shipping.postalCode'] && (
@@ -1534,8 +1598,10 @@ export function CheckoutPageClient() {
                         autoComplete="shipping country-name"
                         value={shippingAddress.country}
                         onChange={(e) => updateShipping('country', e.target.value)}
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['shipping.country'] ? 'border-red-400' : ''
+                        className={`${FIELD_CLASS} ${
+                          fieldErrors['shipping.country']
+                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                            : ''
                         }`}
                       >
                         {COUNTRIES.map((country) => (
@@ -1566,36 +1632,25 @@ export function CheckoutPageClient() {
                       value={shippingAddress.deliveryInstructions || ''}
                       onChange={(e) => updateShipping('deliveryInstructions', e.target.value)}
                       placeholder="Gate code, dock hours, call 30 minutes prior to freight arrival..."
-                      className="mt-1.5 w-full rounded-xl border border-neutral-200 bg-white p-3.5 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#eab308] focus:ring-2 focus:ring-[#eab308]/20 sm:text-sm"
+                      className={TEXTAREA_CLASS}
                     />
                   </div>
                 </div>
-              </section>
+              </SectionCard>
 
               {/* Section 3: Billing Address (Separate Section) */}
-              <section
-                aria-labelledby="billing-address-heading"
-                className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-7"
+              <SectionCard
+                headingId="billing-address-heading"
+                stepNumber="03"
+                badge="Billing Details"
+                title="Billing Address"
+                subtitle="Provide the billing address associated with your payment card or commercial shop account."
+                icon={<IconReceipt className="h-5 w-5" />}
+                isComplete={billingComplete}
+                delay={0.14}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
-                  <div>
-                    <span className="inline-flex items-center rounded-md bg-yellow-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00] ring-1 ring-inset ring-yellow-200">
-                      Section 3 • Billing Details
-                    </span>
-                    <h2
-                      id="billing-address-heading"
-                      className="mt-2 text-lg font-black text-neutral-900"
-                    >
-                      Billing Address
-                    </h2>
-                    <p className="mt-0.5 text-xs text-neutral-500">
-                      Provide the billing address associated with your payment method or commercial shop account.
-                    </p>
-                  </div>
-                </div>
-
                 {/* Same as Shipping Toggle */}
-                <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs font-bold text-neutral-800 transition hover:border-[#eab308]">
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50/80 px-4 py-3.5 text-xs font-bold text-neutral-800 transition hover:border-[#eab308] hover:bg-yellow-50/40">
                   <input
                     id="billing-same-as-shipping"
                     type="checkbox"
@@ -1606,369 +1661,399 @@ export function CheckoutPageClient() {
                   <span>Billing address is the same as my shipping address</span>
                 </label>
 
-                {billingSameAsShipping ? (
-                  <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs text-neutral-700">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
-                      Synced with Shipping Address
-                    </span>
-                    <p className="mt-1 font-bold text-neutral-900">
-                      {shippingAddress.firstName || customer.firstName}{' '}
-                      {shippingAddress.lastName || customer.lastName}
-                      {shippingAddress.companyName ? ` • ${shippingAddress.companyName}` : ''}
-                    </p>
-                    <p className="mt-0.5">
-                      {shippingAddress.addressLine1 || 'Enter street address above'}
-                      {shippingAddress.addressLine2 ? `, ${shippingAddress.addressLine2}` : ''}
-                    </p>
-                    <p>
-                      {[shippingAddress.city, shippingAddress.state, shippingAddress.postalCode]
-                        .filter(Boolean)
-                        .join(', ') || 'City, State, Postal Code'}
-                      {shippingAddress.country ? ` — ${shippingAddress.country}` : ''}
-                    </p>
-                    <p className="mt-0.5 text-neutral-500">
-                      {shippingAddress.email || customer.email} •{' '}
-                      {shippingAddress.phone || customer.phone}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="mt-5 space-y-4">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="billing-first-name"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          Billing First Name <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <input
-                          id="billing-first-name"
-                          type="text"
-                          required
-                          autoComplete="billing given-name"
-                          value={billingAddress.firstName}
-                          onChange={(e) => updateBilling('firstName', e.target.value)}
-                          placeholder="Alex"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['billing.firstName'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['billing.firstName'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.firstName']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="billing-last-name"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          Billing Last Name <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <input
-                          id="billing-last-name"
-                          type="text"
-                          required
-                          autoComplete="billing family-name"
-                          value={billingAddress.lastName}
-                          onChange={(e) => updateBilling('lastName', e.target.value)}
-                          placeholder="Mercer"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['billing.lastName'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['billing.lastName'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.lastName']}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="billing-company"
-                        className="block text-xs font-bold text-neutral-700"
-                      >
-                        Company / Billing Entity{' '}
-                        <span className="font-normal text-neutral-400">(Optional)</span>
-                      </label>
-                      <input
-                        id="billing-company"
-                        type="text"
-                        autoComplete="billing organization"
-                        value={billingAddress.companyName || ''}
-                        onChange={(e) => updateBilling('companyName', e.target.value)}
-                        placeholder="Company or accounts payable name"
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="billing-email"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          Billing Contact Email <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <input
-                          id="billing-email"
-                          type="email"
-                          required
-                          autoComplete="billing email"
-                          value={billingAddress.email}
-                          onChange={(e) => updateBilling('email', e.target.value)}
-                          placeholder="billing@example.com"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['billing.email'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['billing.email'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.email']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="billing-phone"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          Billing Contact Phone <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <input
-                          id="billing-phone"
-                          type="tel"
-                          required
-                          autoComplete="billing tel"
-                          value={billingAddress.phone}
-                          onChange={(e) => updateBilling('phone', e.target.value)}
-                          placeholder="(800) 555-0199"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['billing.phone'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['billing.phone'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.phone']}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="billing-address1"
-                        className="block text-xs font-bold text-neutral-700"
-                      >
-                        Billing Street Address <span className="text-[#8a6b00]">*</span>
-                      </label>
-                      <input
-                        id="billing-address1"
-                        type="text"
-                        required
-                        autoComplete="billing address-line1"
-                        value={billingAddress.addressLine1}
-                        onChange={(e) => updateBilling('addressLine1', e.target.value)}
-                        placeholder="1550 Corporate Plaza Dr"
-                        className={`${INPUT_CLASS} ${
-                          fieldErrors['billing.addressLine1'] ? 'border-red-400' : ''
-                        }`}
-                      />
-                      {fieldErrors['billing.addressLine1'] && (
-                        <p className="mt-1 text-[11px] font-semibold text-red-600">
-                          {fieldErrors['billing.addressLine1']}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="billing-address2"
-                        className="block text-xs font-bold text-neutral-700"
-                      >
-                        Apartment, Suite, Floor{' '}
-                        <span className="font-normal text-neutral-400">(Optional)</span>
-                      </label>
-                      <input
-                        id="billing-address2"
-                        type="text"
-                        autoComplete="billing address-line2"
-                        value={billingAddress.addressLine2 || ''}
-                        onChange={(e) => updateBilling('addressLine2', e.target.value)}
-                        placeholder="Suite 210"
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="billing-city"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          City <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <input
-                          id="billing-city"
-                          type="text"
-                          required
-                          autoComplete="billing address-level2"
-                          value={billingAddress.city}
-                          onChange={(e) => updateBilling('city', e.target.value)}
-                          placeholder="Chicago"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['billing.city'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['billing.city'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.city']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="billing-state"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          State / Province <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        {billingAddress.country === 'United States' ? (
-                          <select
-                            id="billing-state"
+                <AnimatePresence mode="wait" initial={false}>
+                  {billingSameAsShipping ? (
+                    <motion.div
+                      key="billing-synced"
+                      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+                      transition={{ duration: 0.25, ease: AUTOMOBILIC_EASE }}
+                      className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs text-neutral-700"
+                    >
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
+                        <IconCheck className="h-3.5 w-3.5" /> Synced with Shipping Address
+                      </span>
+                      <p className="mt-1.5 font-bold text-neutral-900">
+                        {shippingAddress.firstName || customer.firstName}{' '}
+                        {shippingAddress.lastName || customer.lastName}
+                        {shippingAddress.companyName ? ` • ${shippingAddress.companyName}` : ''}
+                      </p>
+                      <p className="mt-0.5">
+                        {shippingAddress.addressLine1 || 'Enter street address above'}
+                        {shippingAddress.addressLine2 ? `, ${shippingAddress.addressLine2}` : ''}
+                      </p>
+                      <p>
+                        {[shippingAddress.city, shippingAddress.state, shippingAddress.postalCode]
+                          .filter(Boolean)
+                          .join(', ') || 'City, State, Postal Code'}
+                        {shippingAddress.country ? ` — ${shippingAddress.country}` : ''}
+                      </p>
+                      <p className="mt-0.5 text-neutral-500">
+                        {shippingAddress.email || customer.email} •{' '}
+                        {shippingAddress.phone || customer.phone}
+                      </p>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="billing-separate"
+                      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
+                      transition={{ duration: 0.25, ease: AUTOMOBILIC_EASE }}
+                      className="mt-5 space-y-4"
+                    >
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="billing-first-name"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Billing First Name <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="billing-first-name"
+                            type="text"
                             required
-                            autoComplete="billing address-level1"
-                            value={billingAddress.state}
-                            onChange={(e) => updateBilling('state', e.target.value)}
-                            className={`${INPUT_CLASS} ${
-                              fieldErrors['billing.state'] ? 'border-red-400' : ''
+                            autoComplete="billing given-name"
+                            value={billingAddress.firstName}
+                            onChange={(e) => updateBilling('firstName', e.target.value)}
+                            placeholder="Alex"
+                            className={`${FIELD_CLASS} ${
+                              fieldErrors['billing.firstName']
+                                ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                : ''
+                            }`}
+                          />
+                          {fieldErrors['billing.firstName'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.firstName']}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="billing-last-name"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Billing Last Name <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="billing-last-name"
+                            type="text"
+                            required
+                            autoComplete="billing family-name"
+                            value={billingAddress.lastName}
+                            onChange={(e) => updateBilling('lastName', e.target.value)}
+                            placeholder="Mercer"
+                            className={`${FIELD_CLASS} ${
+                              fieldErrors['billing.lastName']
+                                ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                : ''
+                            }`}
+                          />
+                          {fieldErrors['billing.lastName'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.lastName']}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="billing-company"
+                          className="block text-xs font-bold text-neutral-700"
+                        >
+                          Company / Billing Entity{' '}
+                          <span className="font-normal text-neutral-400">(Optional)</span>
+                        </label>
+                        <input
+                          id="billing-company"
+                          type="text"
+                          autoComplete="billing organization"
+                          value={billingAddress.companyName || ''}
+                          onChange={(e) => updateBilling('companyName', e.target.value)}
+                          placeholder="Company or accounts payable name"
+                          className={FIELD_CLASS}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="billing-email"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Billing Contact Email <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="billing-email"
+                            type="email"
+                            required
+                            autoComplete="billing email"
+                            value={billingAddress.email}
+                            onChange={(e) => updateBilling('email', e.target.value)}
+                            placeholder="billing@example.com"
+                            className={`${FIELD_CLASS} ${
+                              fieldErrors['billing.email']
+                                ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                : ''
+                            }`}
+                          />
+                          {fieldErrors['billing.email'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.email']}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="billing-phone"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Billing Contact Phone <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="billing-phone"
+                            type="tel"
+                            required
+                            autoComplete="billing tel"
+                            value={billingAddress.phone}
+                            onChange={(e) => updateBilling('phone', e.target.value)}
+                            placeholder="(800) 555-0199"
+                            className={`${FIELD_CLASS} ${
+                              fieldErrors['billing.phone']
+                                ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                : ''
+                            }`}
+                          />
+                          {fieldErrors['billing.phone'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.phone']}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="billing-address1"
+                          className="block text-xs font-bold text-neutral-700"
+                        >
+                          Billing Street Address <span className="text-[#8a6b00]">*</span>
+                        </label>
+                        <input
+                          id="billing-address1"
+                          type="text"
+                          required
+                          autoComplete="billing address-line1"
+                          value={billingAddress.addressLine1}
+                          onChange={(e) => updateBilling('addressLine1', e.target.value)}
+                          placeholder="1550 Corporate Plaza Dr"
+                          className={`${FIELD_CLASS} ${
+                            fieldErrors['billing.addressLine1']
+                              ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                              : ''
+                          }`}
+                        />
+                        {fieldErrors['billing.addressLine1'] && (
+                          <p className="mt-1 text-[11px] font-semibold text-red-600">
+                            {fieldErrors['billing.addressLine1']}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="billing-address2"
+                          className="block text-xs font-bold text-neutral-700"
+                        >
+                          Apartment, Suite, Floor{' '}
+                          <span className="font-normal text-neutral-400">(Optional)</span>
+                        </label>
+                        <input
+                          id="billing-address2"
+                          type="text"
+                          autoComplete="billing address-line2"
+                          value={billingAddress.addressLine2 || ''}
+                          onChange={(e) => updateBilling('addressLine2', e.target.value)}
+                          placeholder="Suite 210"
+                          className={FIELD_CLASS}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="billing-city"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            City <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="billing-city"
+                            type="text"
+                            required
+                            autoComplete="billing address-level2"
+                            value={billingAddress.city}
+                            onChange={(e) => updateBilling('city', e.target.value)}
+                            placeholder="Chicago"
+                            className={`${FIELD_CLASS} ${
+                              fieldErrors['billing.city']
+                                ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                : ''
+                            }`}
+                          />
+                          {fieldErrors['billing.city'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.city']}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="billing-state"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            State / Province <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          {billingAddress.country === 'United States' ? (
+                            <select
+                              id="billing-state"
+                              required
+                              autoComplete="billing address-level1"
+                              value={billingAddress.state}
+                              onChange={(e) => updateBilling('state', e.target.value)}
+                              className={`${FIELD_CLASS} ${
+                                fieldErrors['billing.state']
+                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                  : ''
+                              }`}
+                            >
+                              <option value="">Select state...</option>
+                              {US_STATES.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <input
+                              id="billing-state"
+                              type="text"
+                              required
+                              autoComplete="billing address-level1"
+                              value={billingAddress.state}
+                              onChange={(e) => updateBilling('state', e.target.value)}
+                              placeholder="State / Province / Region"
+                              className={`${FIELD_CLASS} ${
+                                fieldErrors['billing.state']
+                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                  : ''
+                              }`}
+                            />
+                          )}
+                          {fieldErrors['billing.state'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.state']}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="billing-postal"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Postal / ZIP Code <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <input
+                            id="billing-postal"
+                            type="text"
+                            required
+                            autoComplete="billing postal-code"
+                            value={billingAddress.postalCode}
+                            onChange={(e) => updateBilling('postalCode', e.target.value)}
+                            placeholder="60601"
+                            className={`${FIELD_CLASS} ${
+                              fieldErrors['billing.postalCode']
+                                ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                : ''
+                            }`}
+                          />
+                          {fieldErrors['billing.postalCode'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.postalCode']}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="billing-country"
+                            className="block text-xs font-bold text-neutral-700"
+                          >
+                            Country <span className="text-[#8a6b00]">*</span>
+                          </label>
+                          <select
+                            id="billing-country"
+                            required
+                            autoComplete="billing country-name"
+                            value={billingAddress.country}
+                            onChange={(e) => updateBilling('country', e.target.value)}
+                            className={`${FIELD_CLASS} ${
+                              fieldErrors['billing.country']
+                                ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                : ''
                             }`}
                           >
-                            <option value="">Select state...</option>
-                            {US_STATES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
+                            {COUNTRIES.map((country) => (
+                              <option key={country} value={country}>
+                                {country}
                               </option>
                             ))}
                           </select>
-                        ) : (
-                          <input
-                            id="billing-state"
-                            type="text"
-                            required
-                            autoComplete="billing address-level1"
-                            value={billingAddress.state}
-                            onChange={(e) => updateBilling('state', e.target.value)}
-                            placeholder="State / Province / Region"
-                            className={`${INPUT_CLASS} ${
-                              fieldErrors['billing.state'] ? 'border-red-400' : ''
-                            }`}
-                          />
-                        )}
-                        {fieldErrors['billing.state'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.state']}
-                          </p>
-                        )}
+                          {fieldErrors['billing.country'] && (
+                            <p className="mt-1 text-[11px] font-semibold text-red-600">
+                              {fieldErrors['billing.country']}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SectionCard>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="billing-postal"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          Postal / ZIP Code <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <input
-                          id="billing-postal"
-                          type="text"
-                          required
-                          autoComplete="billing postal-code"
-                          value={billingAddress.postalCode}
-                          onChange={(e) => updateBilling('postalCode', e.target.value)}
-                          placeholder="60601"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['billing.postalCode'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['billing.postalCode'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.postalCode']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="billing-country"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          Country <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <select
-                          id="billing-country"
-                          required
-                          autoComplete="billing country-name"
-                          value={billingAddress.country}
-                          onChange={(e) => updateBilling('country', e.target.value)}
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['billing.country'] ? 'border-red-400' : ''
-                          }`}
-                        >
-                          {COUNTRIES.map((country) => (
-                            <option key={country} value={country}>
-                              {country}
-                            </option>
-                          ))}
-                        </select>
-                        {fieldErrors['billing.country'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['billing.country']}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              {/* Section 4: Payment Preference */}
-              <section
-                aria-labelledby="payment-method-heading"
-                className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-7"
+              {/* Section 4: Payment Method & Card Details */}
+              <SectionCard
+                headingId="payment-method-heading"
+                stepNumber="04"
+                badge="Payment & Security"
+                title="Payment Method & Card Details"
+                subtitle="Select your preferred payment option. All card transactions are protected with 256-bit TLS encryption."
+                icon={<IconCreditCard className="h-5 w-5" />}
+                isComplete={paymentComplete}
+                delay={0.18}
               >
-                <div className="border-b border-neutral-100 pb-4">
-                  <span className="inline-flex items-center rounded-md bg-yellow-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#8a6b00] ring-1 ring-inset ring-yellow-200">
-                    Section 4 • Payment Method
-                  </span>
-                  <h2
-                    id="payment-method-heading"
-                    className="mt-2 text-lg font-black text-neutral-900"
-                  >
-                    Select Payment Option
-                  </h2>
-                  <p className="mt-0.5 text-xs text-neutral-500">
-                    Choose how you would like to settle this order after VIN fitment lock.
-                  </p>
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {PAYMENT_METHODS.map((method) => {
                     const active = paymentMethod === method.id;
                     return (
-                      <button
+                      <motion.button
+                        whileHover={reduceMotion ? undefined : { y: -2 }}
+                        whileTap={reduceMotion ? undefined : { scale: 0.99 }}
                         key={method.id}
                         type="button"
                         onClick={() => {
                           setPaymentMethod(method.id);
+                          setIsCvvFocused(false);
                           setFieldErrors((prev) => {
                             const next = { ...prev };
                             Object.keys(next).forEach((k) => {
@@ -1977,400 +2062,504 @@ export function CheckoutPageClient() {
                             return next;
                           });
                         }}
-                        className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
+                        className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-all ${
                           active
-                            ? 'border-[#eab308] bg-yellow-50/70 ring-1 ring-[#eab308]'
+                            ? 'border-[#eab308] bg-yellow-50/75 shadow-sm ring-2 ring-[#facc15]/30'
                             : 'border-neutral-200 bg-neutral-50/60 hover:border-neutral-300 hover:bg-white'
                         }`}
                       >
                         <div>
-                          <span
-                            className={`inline-block rounded px-2 py-0.5 text-[10px] font-extrabold uppercase ${
-                              active
-                                ? 'bg-[#facc15] text-neutral-950'
-                                : 'bg-neutral-200 text-neutral-700'
-                            }`}
-                          >
-                            {method.badge}
-                          </span>
-                          <p className="mt-2 text-xs font-extrabold text-neutral-900">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                                active
+                                  ? 'bg-[#facc15] text-neutral-950'
+                                  : 'bg-neutral-200 text-neutral-700'
+                              }`}
+                            >
+                              {method.badge}
+                            </span>
+                            {active && (
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-neutral-950 text-[#facc15]">
+                                <IconCheck className="h-2.5 w-2.5" />
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2.5 text-xs font-extrabold text-neutral-950">
                             {method.title}
                           </p>
                         </div>
                         <p className="mt-1.5 text-[11px] leading-snug text-neutral-500">
                           {method.subtitle}
                         </p>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
 
-                {/* Card Details Form */}
-                {paymentMethod === 'card' && (
-                  <div className="animate-fade-in mt-5 rounded-xl border border-neutral-200 bg-neutral-50/80 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/80 pb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-950 text-xs font-black text-[#facc15]">
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.9"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="h-4 w-4"
-                          >
-                            <rect x="2" y="5" width="20" height="14" rx="2" />
-                            <line x1="2" y1="10" x2="22" y2="10" />
-                          </svg>
-                        </span>
-                        <div>
-                          <h3 className="text-xs font-extrabold text-neutral-900 sm:text-sm">
-                            Card Details
-                          </h3>
-                          <p className="text-[11px] text-neutral-500">
-                            Enter your credit or debit card information
-                          </p>
+                {/* Animated Payment Panel Switcher */}
+                <AnimatePresence mode="wait" initial={false}>
+                  {paymentMethod === 'card' && (
+                    <motion.div
+                      key="payment-card"
+                      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                      transition={{ duration: 0.25, ease: AUTOMOBILIC_EASE }}
+                      className="mt-5 rounded-2xl border border-neutral-200/90 bg-neutral-50/80 p-4 sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/80 pb-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-950 text-[#facc15]">
+                            <IconCreditCard className="h-4 w-4" />
+                          </span>
+                          <div>
+                            <h3 className="text-xs font-extrabold text-neutral-950 sm:text-sm">
+                              Card Details
+                            </h3>
+                            <p className="text-[11px] text-neutral-500">
+                              Enter your credit or debit card details below
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(['Visa', 'Mastercard', 'American Express', 'Discover'] as const).map(
+                            (brand) => {
+                              const detected =
+                                cardDigits.length > 0 && detectedBrand === brand;
+                              return (
+                                <span
+                                  key={brand}
+                                  className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase transition-all ${
+                                    detected
+                                      ? 'scale-105 border-[#eab308] bg-[#facc15] text-neutral-950 shadow-sm'
+                                      : 'border-neutral-200 bg-white text-neutral-500'
+                                  }`}
+                                >
+                                  {brand === 'American Express' ? 'AMEX' : brand}
+                                </span>
+                              );
+                            }
+                          )}
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {(['Visa', 'Mastercard', 'American Express', 'Discover'] as const).map(
-                          (brand) => {
-                            const detected =
-                              cardNumber.replace(/\D/g, '').length > 0 &&
-                              detectCardBrand(cardNumber.replace(/\D/g, '')) === brand;
-                            return (
-                              <span
-                                key={brand}
-                                className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase transition ${
-                                  detected
-                                    ? 'border-[#eab308] bg-[#facc15] text-neutral-950 shadow-sm'
-                                    : 'border-neutral-200 bg-white text-neutral-500'
-                                }`}
+                      {/* Interactive Live Card Preview + Form Grid */}
+                      <div className="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-center">
+                        <div className="flex justify-center xl:col-span-5 xl:justify-start">
+                          <LiveCardPreview
+                            cardholderName={cardholderName}
+                            cardNumber={cardNumber}
+                            cardExpiry={cardExpiry}
+                            cardCvv={cardCvv}
+                            brand={detectedBrand}
+                            isFlipped={isCvvFocused}
+                          />
+                        </div>
+
+                        <div className="space-y-4 xl:col-span-7">
+                          <div>
+                            <label
+                              htmlFor="card-holder-name"
+                              className="block text-xs font-bold text-neutral-700"
+                            >
+                              Name on Card <span className="text-[#8a6b00]">*</span>
+                            </label>
+                            <input
+                              id="card-holder-name"
+                              type="text"
+                              required
+                              autoComplete="cc-name"
+                              value={cardholderName}
+                              onChange={(e) => {
+                                setCardholderName(e.target.value);
+                                clearError('card.cardholderName');
+                              }}
+                              placeholder="Alex Mercer"
+                              className={`${FIELD_CLASS} ${
+                                fieldErrors['card.cardholderName']
+                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                  : ''
+                              }`}
+                            />
+                            {fieldErrors['card.cardholderName'] && (
+                              <p className="mt-1 text-[11px] font-semibold text-red-600">
+                                {fieldErrors['card.cardholderName']}
+                              </p>
+                            )}
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <label
+                                htmlFor="card-number"
+                                className="block text-xs font-bold text-neutral-700"
                               >
-                                {brand === 'American Express' ? 'AMEX' : brand}
-                              </span>
-                            );
-                          }
-                        )}
-                      </div>
-                    </div>
+                                Card Number <span className="text-[#8a6b00]">*</span>
+                              </label>
+                              {cardDigits.length >= 1 && (
+                                <span className="text-[11px] font-extrabold text-[#8a6b00]">
+                                  {detectedBrand}
+                                </span>
+                              )}
+                            </div>
+                            <input
+                              id="card-number"
+                              type="text"
+                              inputMode="numeric"
+                              required
+                              autoComplete="cc-number"
+                              maxLength={23}
+                              value={cardNumber}
+                              onChange={(e) => {
+                                setCardNumber(formatCardNumber(e.target.value));
+                                clearError('card.cardNumber');
+                              }}
+                              placeholder="1234 5678 9012 3456"
+                              className={`${FIELD_CLASS} font-mono tracking-wider ${
+                                fieldErrors['card.cardNumber']
+                                  ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                  : ''
+                              }`}
+                            />
+                            {fieldErrors['card.cardNumber'] && (
+                              <p className="mt-1 text-[11px] font-semibold text-red-600">
+                                {fieldErrors['card.cardNumber']}
+                              </p>
+                            )}
+                          </div>
 
-                    <div className="mt-4 space-y-4">
-                      <div>
-                        <label
-                          htmlFor="card-holder-name"
-                          className="block text-xs font-bold text-neutral-700"
-                        >
-                          Name on Card <span className="text-[#8a6b00]">*</span>
-                        </label>
-                        <input
-                          id="card-holder-name"
-                          type="text"
-                          required
-                          autoComplete="cc-name"
-                          value={cardholderName}
-                          onChange={(e) => {
-                            setCardholderName(e.target.value);
-                            clearError('card.cardholderName');
-                          }}
-                          placeholder="Alex Mercer"
-                          className={`${INPUT_CLASS} ${
-                            fieldErrors['card.cardholderName'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['card.cardholderName'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['card.cardholderName']}
-                          </p>
-                        )}
-                      </div>
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                              <label
+                                htmlFor="card-expiry"
+                                className="block text-xs font-bold text-neutral-700"
+                              >
+                                Expiration Date (MM/YY){' '}
+                                <span className="text-[#8a6b00]">*</span>
+                              </label>
+                              <input
+                                id="card-expiry"
+                                type="text"
+                                inputMode="numeric"
+                                required
+                                autoComplete="cc-exp"
+                                maxLength={5}
+                                value={cardExpiry}
+                                onChange={(e) => {
+                                  setCardExpiry(formatExpiryInput(e.target.value));
+                                  clearError('card.expiry');
+                                }}
+                                placeholder="MM/YY"
+                                className={`${FIELD_CLASS} font-mono ${
+                                  fieldErrors['card.expiry']
+                                    ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                    : ''
+                                }`}
+                              />
+                              {fieldErrors['card.expiry'] && (
+                                <p className="mt-1 text-[11px] font-semibold text-red-600">
+                                  {fieldErrors['card.expiry']}
+                                </p>
+                              )}
+                            </div>
 
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <label
-                            htmlFor="card-number"
-                            className="block text-xs font-bold text-neutral-700"
-                          >
-                            Card Number <span className="text-[#8a6b00]">*</span>
-                          </label>
-                          {cardNumber.replace(/\D/g, '').length >= 1 && (
-                            <span className="text-[11px] font-extrabold text-[#8a6b00]">
-                              {detectCardBrand(cardNumber.replace(/\D/g, ''))}
-                            </span>
-                          )}
-                        </div>
-                        <input
-                          id="card-number"
-                          type="text"
-                          inputMode="numeric"
-                          required
-                          autoComplete="cc-number"
-                          maxLength={23}
-                          value={cardNumber}
-                          onChange={(e) => {
-                            setCardNumber(formatCardNumber(e.target.value));
-                            clearError('card.cardNumber');
-                          }}
-                          placeholder="1234 5678 9012 3456"
-                          className={`${INPUT_CLASS} font-mono tracking-wider ${
-                            fieldErrors['card.cardNumber'] ? 'border-red-400' : ''
-                          }`}
-                        />
-                        {fieldErrors['card.cardNumber'] && (
-                          <p className="mt-1 text-[11px] font-semibold text-red-600">
-                            {fieldErrors['card.cardNumber']}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                          <label
-                            htmlFor="card-expiry"
-                            className="block text-xs font-bold text-neutral-700"
-                          >
-                            Expiration Date (MM/YY) <span className="text-[#8a6b00]">*</span>
-                          </label>
-                          <input
-                            id="card-expiry"
-                            type="text"
-                            inputMode="numeric"
-                            required
-                            autoComplete="cc-exp"
-                            maxLength={5}
-                            value={cardExpiry}
-                            onChange={(e) => {
-                              setCardExpiry(formatExpiryInput(e.target.value));
-                              clearError('card.expiry');
-                            }}
-                            placeholder="MM/YY"
-                            className={`${INPUT_CLASS} font-mono ${
-                              fieldErrors['card.expiry'] ? 'border-red-400' : ''
-                            }`}
-                          />
-                          {fieldErrors['card.expiry'] && (
-                            <p className="mt-1 text-[11px] font-semibold text-red-600">
-                              {fieldErrors['card.expiry']}
-                            </p>
-                          )}
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor="card-cvv"
-                            className="block text-xs font-bold text-neutral-700"
-                          >
-                            CVV / Security Code <span className="text-[#8a6b00]">*</span>
-                          </label>
-                          <input
-                            id="card-cvv"
-                            type="password"
-                            inputMode="numeric"
-                            required
-                            autoComplete="cc-csc"
-                            maxLength={4}
-                            value={cardCvv}
-                            onChange={(e) => {
-                              setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4));
-                              clearError('card.cvv');
-                            }}
-                            placeholder="•••"
-                            className={`${INPUT_CLASS} font-mono tracking-widest ${
-                              fieldErrors['card.cvv'] ? 'border-red-400' : ''
-                            }`}
-                          />
-                          {fieldErrors['card.cvv'] && (
-                            <p className="mt-1 text-[11px] font-semibold text-red-600">
-                              {fieldErrors['card.cvv']}
-                            </p>
-                          )}
+                            <div>
+                              <label
+                                htmlFor="card-cvv"
+                                className="block text-xs font-bold text-neutral-700"
+                              >
+                                CVV / Security Code <span className="text-[#8a6b00]">*</span>
+                              </label>
+                              <input
+                                id="card-cvv"
+                                type="password"
+                                inputMode="numeric"
+                                required
+                                autoComplete="cc-csc"
+                                maxLength={4}
+                                value={cardCvv}
+                                onFocus={() => setIsCvvFocused(true)}
+                                onBlur={() => setIsCvvFocused(false)}
+                                onChange={(e) => {
+                                  setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4));
+                                  clearError('card.cvv');
+                                }}
+                                placeholder="•••"
+                                className={`${FIELD_CLASS} font-mono tracking-widest ${
+                                  fieldErrors['card.cvv']
+                                    ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                                    : ''
+                                }`}
+                              />
+                              {fieldErrors['card.cvv'] && (
+                                <p className="mt-1 text-[11px] font-semibold text-red-600">
+                                  {fieldErrors['card.cvv']}
+                                </p>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
 
-                      <div className="flex items-start gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-[11px] text-neutral-600">
-                        <span className="mt-0.5 text-emerald-600 font-bold" aria-hidden="true">
-                          🔒
+                      <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-[11px] text-neutral-600">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-50 text-emerald-700">
+                          <IconLock className="h-3.5 w-3.5" />
                         </span>
                         <span>
                           256-bit TLS protected checkout. For your security, only the card brand, expiration date, and last 4 digits are saved with your order record — full card numbers and CVV codes are never stored.
                         </span>
                       </div>
-                    </div>
-                  </div>
-                )}
+                    </motion.div>
+                  )}
 
-                {paymentMethod === 'invoice' && (
-                  <div className="animate-fade-in mt-5 rounded-xl border border-neutral-200 bg-neutral-50/80 p-4 sm:p-5">
-                    <label
-                      htmlFor="invoice-po-number"
-                      className="block text-xs font-bold text-neutral-700"
+                  {paymentMethod === 'invoice' && (
+                    <motion.div
+                      key="payment-invoice"
+                      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                      transition={{ duration: 0.25, ease: AUTOMOBILIC_EASE }}
+                      className="mt-5 rounded-2xl border border-neutral-200 bg-neutral-50/80 p-5"
                     >
-                      Purchase Order (PO) Number{' '}
-                      <span className="font-normal text-neutral-400">(Optional)</span>
-                    </label>
-                    <input
-                      id="invoice-po-number"
-                      type="text"
-                      value={poNumber}
-                      onChange={(e) => setPoNumber(e.target.value)}
-                      placeholder="e.g. PO-2026-8841"
-                      className={INPUT_CLASS}
-                    />
-                    <p className="mt-2 text-[11px] text-neutral-500">
-                      Our commercial accounts desk will email a Net-30 invoice to your billing contact email once VIN fitment is verified.
-                    </p>
-                  </div>
-                )}
+                      <label
+                        htmlFor="invoice-po-number"
+                        className="block text-xs font-bold text-neutral-700"
+                      >
+                        Purchase Order (PO) Number{' '}
+                        <span className="font-normal text-neutral-400">(Optional)</span>
+                      </label>
+                      <input
+                        id="invoice-po-number"
+                        type="text"
+                        value={poNumber}
+                        onChange={(e) => setPoNumber(e.target.value)}
+                        placeholder="e.g. PO-2026-8841"
+                        className={FIELD_CLASS}
+                      />
+                      <p className="mt-2.5 text-[11px] leading-relaxed text-neutral-500">
+                        Our commercial accounts desk will email a Net-30 invoice to your billing contact email once VIN fitment is verified.
+                      </p>
+                    </motion.div>
+                  )}
 
-                {paymentMethod === 'financing' && (
-                  <div className="animate-fade-in mt-5 rounded-xl border border-yellow-200 bg-yellow-50/60 p-4 text-xs text-neutral-700">
-                    <p className="font-extrabold text-neutral-900">
-                      Flexible Monthly Installment Plan
-                    </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
-                      After placing your order, you will receive a secure financing approval link by email with 3, 6, or 12-month options and 0% APR eligibility.
-                    </p>
-                  </div>
-                )}
-              </section>
+                  {paymentMethod === 'financing' && (
+                    <motion.div
+                      key="payment-financing"
+                      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                      transition={{ duration: 0.25, ease: AUTOMOBILIC_EASE }}
+                      className="mt-5 rounded-2xl border border-yellow-200 bg-yellow-50/60 p-5 text-xs text-neutral-700"
+                    >
+                      <p className="font-extrabold text-neutral-950">
+                        Flexible Monthly Installment Plan
+                      </p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
+                        After placing your order, you will receive a secure financing approval link by email with 3, 6, or 12-month options and 0% APR eligibility.
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SectionCard>
             </div>
 
             {/* Right 4 Columns: Sticky Order Review & Place Order */}
-            <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-4">
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
-                <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
-                  <h2 className="text-lg font-black text-neutral-900">Order Review</h2>
-                  <Link href="/cart" className="text-xs font-bold text-[#8a6b00] hover:underline">
-                    Edit Cart
-                  </Link>
+            <motion.aside
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.1, ease: AUTOMOBILIC_EASE }}
+              className="space-y-5 lg:sticky lg:top-6 lg:col-span-4"
+            >
+              <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm">
+                <div className="border-b border-neutral-100 bg-neutral-50/70 px-5 py-4 sm:px-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-lg font-black tracking-tight text-neutral-900">
+                      Order Review
+                    </h2>
+                    <Link
+                      href="/cart"
+                      className="text-xs font-extrabold text-[#8a6b00] hover:underline"
+                    >
+                      Edit Cart
+                    </Link>
+                  </div>
+
+                  {/* Checkout Readiness Progress Bar */}
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="text-neutral-600">Checkout Progress</span>
+                      <span
+                        className={
+                          completedSectionsCount === 4
+                            ? 'text-emerald-700'
+                            : 'text-[#8a6b00]'
+                        }
+                      >
+                        {completedSectionsCount} of 4 sections ready
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
+                      <motion.div
+                        initial={false}
+                        animate={{ width: `${(completedSectionsCount / 4) * 100}%` }}
+                        transition={{ duration: 0.35, ease: AUTOMOBILIC_EASE }}
+                        className={`h-full rounded-full ${
+                          completedSectionsCount === 4
+                            ? 'bg-emerald-500'
+                            : 'bg-gradient-to-r from-[#facc15] to-[#eab308]'
+                        }`}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                {/* Compact Itemized Cart Preview */}
-                <ul className="mt-4 max-h-72 space-y-3 overflow-y-auto pr-1">
-                  {items.map((item) => (
-                    <li
-                      key={item.partId}
-                      className="flex gap-3 rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-xs"
-                    >
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white">
-                        {item.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.image}
-                            alt={item.part}
-                            className="h-full w-full object-cover"
-                          />
+                <div className="p-5 sm:p-6">
+                  {/* Compact Itemized Cart Preview */}
+                  <ul className="max-h-72 space-y-3 overflow-y-auto pr-1">
+                    {items.map((item) => (
+                      <li
+                        key={item.partId}
+                        className="flex gap-3 rounded-xl border border-neutral-100 bg-neutral-50/80 p-3 text-xs transition hover:border-neutral-200"
+                      >
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                          {item.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={item.image}
+                              alt={item.part}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-xs font-black text-neutral-400">OEM</span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 font-bold text-neutral-900">{item.part}</p>
+                          <p className="mt-0.5 text-[11px] text-neutral-500">
+                            Qty: {item.quantity} • SKU: {item.sku}
+                          </p>
+                          {item.vin && (
+                            <p className="mt-0.5 truncate font-mono text-[10px] font-bold text-emerald-700">
+                              VIN: {item.vin}
+                            </p>
+                          )}
+                        </div>
+                        <div className="shrink-0 text-right font-extrabold tabular-nums text-neutral-900">
+                          ${item.lineSubtotal.toFixed(2)}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Pricing Breakdown */}
+                  <dl className="mt-5 space-y-2.5 border-t border-neutral-100 pt-4 text-xs">
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Parts Subtotal ({summary.totalQuantity} items)</dt>
+                      <dd className="font-bold text-neutral-900">
+                        <AnimatedPrice value={summary.partsSubtotal} />
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Core Deposit / Exchange Fee</dt>
+                      <dd className="font-bold text-emerald-600">$0.00 (Waived)</dd>
+                    </div>
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Premium Labor Warranty</dt>
+                      <dd className="font-bold text-neutral-900"><AnimatedPrice value={summary.premiumLaborWarrantyCost} /></dd>
+                    </div>
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Liftgate Delivery</dt>
+                      <dd className="font-bold text-neutral-900"><AnimatedPrice value={summary.liftgateCost} /></dd>
+                    </div>
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt className="inline-flex items-center gap-1">
+                        <IconTruck className="h-3.5 w-3.5 text-neutral-400" />
+                        <span>
+                          Freight (
+                          {cart?.shippingType === 'residential' ? 'Residential' : 'Commercial'})
+                        </span>
+                      </dt>
+                      <dd className="font-bold text-neutral-900">
+                        {summary.shippingCost === 0 ? (
+                          <span className="text-emerald-600">FREE</span>
                         ) : (
-                          <span className="text-xs font-black text-neutral-400">OEM</span>
+                          <AnimatedPrice value={summary.shippingCost} />
                         )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 font-bold text-neutral-900">{item.part}</p>
-                        <p className="mt-0.5 text-[11px] text-neutral-500">
-                          Qty: {item.quantity} • SKU: {item.sku}
-                        </p>
-                        {item.vin && <p className="mt-0.5 truncate font-mono text-[10px] font-bold text-emerald-700">VIN: {item.vin}</p>}
-                      </div>
-                      <div className="shrink-0 text-right font-extrabold tabular-nums text-neutral-900">
-                        ${item.lineSubtotal.toFixed(2)}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                      </dd>
+                    </div>
 
-                {/* Pricing Breakdown */}
-                <dl className="mt-5 space-y-2.5 border-t border-neutral-100 pt-4 text-xs">
-                  <div className="flex items-center justify-between text-neutral-600">
-                    <dt>Parts Subtotal ({summary.totalQuantity} items)</dt>
-                    <dd className="font-bold tabular-nums text-neutral-900">
-                      ${summary.partsSubtotal.toFixed(2)}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between text-neutral-600">
-                    <dt>Core Deposit / Exchange Fee</dt>
-                    <dd className="font-bold text-emerald-600">$0.00 (Waived)</dd>
-                  </div>
-                  <div className="flex items-center justify-between text-neutral-600">
-                    <dt>Premium Labor Warranty</dt>
-                    <dd className="font-bold tabular-nums text-neutral-900">
-                      ${summary.premiumLaborWarrantyCost.toFixed(2)}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between text-neutral-600">
-                    <dt>Liftgate Delivery</dt>
-                    <dd className="font-bold tabular-nums text-neutral-900">${summary.liftgateCost.toFixed(2)}</dd>
-                  </div>
-                  <div className="flex items-center justify-between text-neutral-600">
-                    <dt>
-                      Freight (
-                      {cart?.shippingType === 'residential' ? 'Residential' : 'Commercial'})
-                    </dt>
-                    <dd className="font-bold tabular-nums text-neutral-900">
-                      {summary.shippingCost === 0 ? (
-                        <span className="text-emerald-600">FREE</span>
-                      ) : (
-                        `$${summary.shippingCost.toFixed(2)}`
-                      )}
-                    </dd>
-                  </div>
+                    <div className="flex items-baseline justify-between border-t border-neutral-200 pt-3.5 text-base">
+                      <dt className="font-black text-neutral-900">Total Due</dt>
+                      <dd className="text-2xl font-black text-[#8a6b00]">
+                        <AnimatedPrice value={summary.grandTotal} />
+                      </dd>
+                    </div>
+                  </dl>
 
-                  <div className="flex items-baseline justify-between border-t border-neutral-200 pt-3 text-base">
-                    <dt className="font-black text-neutral-900">Total Due</dt>
-                    <dd className="text-xl font-black tabular-nums text-[#8a6b00]">
-                      ${summary.grandTotal.toFixed(2)}
-                    </dd>
-                  </div>
-                </dl>
+                  <motion.button
+                    whileHover={reduceMotion ? undefined : { y: -1.5 }}
+                    whileTap={reduceMotion ? undefined : { scale: 0.985 }}
+                    type="submit"
+                    disabled={isSubmitting || isUpdatingShipping}
+                    className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 shadow-sm transition-colors duration-200 hover:bg-[#eab308] hover:shadow-md disabled:opacity-60"
+                  >
+                    {isSubmitting ? (
+                      <IconSpinner className="h-4 w-4 text-neutral-950" />
+                    ) : (
+                      <IconLock className="h-4 w-4 text-neutral-950" />
+                    )}
+                    <span>
+                      {isSubmitting
+                        ? 'Processing Order...'
+                        : `Place Order • $${summary.grandTotal.toFixed(2)}`}
+                    </span>
+                  </motion.button>
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting || isUpdatingShipping}
-                  className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 shadow-sm transition-all duration-200 hover:bg-[#eab308] active:scale-[0.99] disabled:opacity-60"
-                >
-                  {isSubmitting && <CheckoutSpinner className="h-4 w-4 text-neutral-950" />}
-                  {isSubmitting
-                    ? 'Processing Order...'
-                    : `Place Order • $${summary.grandTotal.toFixed(2)}`}
-                </button>
-
-                <p className="mt-3 text-center text-[11px] leading-relaxed text-neutral-500">
-                  By placing this order, you agree to our{' '}
-                  <Link href="/terms-and-conditions" className="font-semibold underline">
-                    Terms &amp; Conditions
-                  </Link>{' '}
-                  and{' '}
-                  <Link href="/shipping-delivery-policy" className="font-semibold underline">
-                    Shipping Policy
-                  </Link>
-                  .
-                </p>
+                  <p className="mt-3 text-center text-[11px] leading-relaxed text-neutral-500">
+                    By placing this order, you agree to our{' '}
+                    <Link href="/terms-and-conditions" className="font-semibold underline">
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link href="/shipping-delivery-policy" className="font-semibold underline">
+                      Shipping Policy
+                    </Link>
+                    .
+                  </p>
+                </div>
               </div>
 
               {/* Specialist Desk */}
-              <div className="rounded-2xl bg-neutral-950 p-5 text-white shadow-sm">
-                <span className="inline-block rounded bg-[#facc15] px-2 py-0.5 text-[10px] font-black uppercase text-neutral-950">
-                  Secure Freight Dispatch
-                </span>
-                <h3 className="mt-2 text-sm font-black">
-                  Questions About Commercial or Residential Freight?
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-neutral-300">
-                  Our parts specialists verify your VIN and coordinate liftgate or repair-shop delivery windows prior to dispatch.
-                </p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/10 px-3.5 py-2.5 text-xs">
-                  <span className="text-neutral-300">24/7 Dispatch Desk:</span>
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#161824] via-[#1c2033] to-neutral-950 p-5 text-white shadow-sm">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#facc15]/15 blur-2xl"
+                />
+                <div className="relative z-10">
+                  <span className="inline-block rounded-md bg-[#facc15] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-neutral-950">
+                    Secure Freight Dispatch
+                  </span>
+                  <h3 className="mt-2.5 text-sm font-black">
+                    Questions About Commercial or Residential Freight?
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-neutral-300">
+                    Our parts specialists verify your VIN and coordinate liftgate or repair-shop delivery windows prior to dispatch.
+                  </p>
                   <a
                     href="tel:+18001234567890"
-                    className="font-extrabold text-[#facc15] hover:underline"
+                    className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.07] px-3.5 py-2.5 text-xs transition hover:border-[#facc15]/40 hover:bg-white/10"
                   >
-                    (800) 1234 5678 90
+                    <span className="inline-flex items-center gap-2 text-neutral-300">
+                      <IconPhone className="h-4 w-4 text-[#facc15]" />
+                      24/7 Dispatch Desk
+                    </span>
+                    <span className="font-extrabold text-[#facc15]">(800) 1234 5678 90</span>
                   </a>
                 </div>
               </div>
-            </aside>
+            </motion.aside>
           </form>
         )}
       </div>
