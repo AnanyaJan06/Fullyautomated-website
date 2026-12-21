@@ -4,6 +4,7 @@ import type {
   AddCartItemPayload,
   ApiResponse,
   CartData,
+  CartSettingsPayload,
   CustomerInfo,
   WarrantyPlanType,
 } from '@/types';
@@ -106,11 +107,7 @@ export const cartService = {
     return res.data.cart;
   },
 
-  async updateSettings(payload: {
-    shippingType?: 'commercial' | 'residential';
-    customerVin?: string;
-    customerInfo?: Partial<CustomerInfo>;
-  }): Promise<CartData> {
+  async updateSettings(payload: CartSettingsPayload): Promise<CartData> {
     const sessionId = getOrCreateCartSessionId();
     const res = await apiFetcher<ApiResponse<{ cart: CartData }>>('/cart/settings', {
       method: 'PATCH',

@@ -15,12 +15,9 @@ import {
   IconPhone,
   IconReceipt,
   IconSearch,
-  IconShield,
   IconSpinner,
   IconTrash,
-  IconTruck,
   IconUser,
-  OrderHeroBanner,
   SectionCard,
   TEXTAREA_CLASS,
 } from '@/components/order/OrderCheckoutUI';
@@ -30,7 +27,6 @@ import type {
   CartItem,
   CustomerInfo,
   OrderData,
-  WarrantyPlanType,
 } from '@/types';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,32 +45,6 @@ const CONDITION_STYLES: Record<CartItem['condition'], { label: string; className
     className: 'bg-neutral-800 text-white',
   },
 };
-
-const WARRANTY_OPTIONS: {
-  id: WarrantyPlanType;
-  title: string;
-  subtitle: string;
-  price: number;
-}[] = [
-  {
-    id: 'standard',
-    title: 'Standard Powertrain Warranty',
-    subtitle: 'Baseline coverage against manufacturing & internal component defects',
-    price: 0,
-  },
-  {
-    id: 'extended_3yr',
-    title: '3-Year / 50,000-Mile Extended',
-    subtitle: 'Includes seal, gasket & internal assembly replacement coverage',
-    price: 89,
-  },
-  {
-    id: 'lifetime_pro',
-    title: 'Pro Nationwide Replacement',
-    subtitle: 'Priority overnight replacement + labor reimbursement allowance',
-    price: 149,
-  },
-];
 
 const ACCOUNT_PROFILE_OPTIONS: {
   id: AccountType;
@@ -187,15 +157,16 @@ function CartLoadingSkeleton() {
   );
 }
 
-export function OrderPageClient() {
+export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: string }) {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [cart, setCart] = useState<CartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [busyPartId, setBusyPartId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
-  const [vinDrafts, setVinDrafts] = useState<Record<string, string>>({});
-  const [savedVinPartId, setSavedVinPartId] = useState<string | null>(null);
+  const [premiumLaborWarranty, setPremiumLaborWarranty] = useState<boolean | null>(null);
+  const [liftgateRequired, setLiftgateRequired] = useState<boolean | null>(null);
+  const [isUpdatingOptions, setIsUpdatingOptions] = useState(false);
 
   // Customer information fields
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo>({
@@ -244,11 +215,8 @@ export function OrderPageClient() {
     if (cached) {
       setCart(cached);
       hydrateCustomer(cached);
-      const initialVins: Record<string, string> = {};
-      cached.items.forEach((i) => {
-        initialVins[i.partId] = i.vin || storedUser?.primaryVehicle?.vin || '';
-      });
-      setVinDrafts(initialVins);
+      setPremiumLaborWarranty(typeof cached.premiumLaborWarranty === 'boolean' ? cached.premiumLaborWarranty : null);
+      setLiftgateRequired(typeof cached.liftgateRequired === 'boolean' ? cached.liftgateRequired : null);
     } else if (storedUser) {
       hydrateCustomer(null);
     }
@@ -259,11 +227,8 @@ export function OrderPageClient() {
       .then((freshCart) => {
         setCart(freshCart);
         hydrateCustomer(freshCart);
-        const initialVins: Record<string, string> = {};
-        freshCart.items.forEach((i) => {
-          initialVins[i.partId] = i.vin || storedUser?.primaryVehicle?.vin || '';
-        });
-        setVinDrafts(initialVins);
+        setPremiumLaborWarranty(typeof freshCart.premiumLaborWarranty === 'boolean' ? freshCart.premiumLaborWarranty : null);
+        setLiftgateRequired(typeof freshCart.liftgateRequired === 'boolean' ? freshCart.liftgateRequired : null);
       })
       .catch((err) => {
         setErrorMsg(
@@ -366,6 +331,10 @@ export function OrderPageClient() {
 
   async function handleProceedToCheckout() {
     if (!cart || cart.items.length === 0) return;
+    if (premiumLaborWarranty === null || liftgateRequired === null) {
+      setErrorMsg('Please select both additional order options before checkout.');
+      return;
+    }
     setIsProceeding(true);
     setErrorMsg('');
     try {
@@ -413,44 +382,18 @@ export function OrderPageClient() {
     }
   }
 
-  async function handleWarrantyChange(partId: string, warrantyPlan: WarrantyPlanType) {
-    setBusyPartId(partId);
+  async function handleAdditionalOptionChange(option: 'premiumLaborWarranty' | 'liftgateRequired', value: boolean) {
+    setIsUpdatingOptions(true);
     setErrorMsg('');
     try {
-      const updated = await cartService.updateItem(partId, { warrantyPlan });
+      const updated = await cartService.updateSettings({ [option]: value });
       setCart(updated);
+      setPremiumLaborWarranty(typeof updated.premiumLaborWarranty === 'boolean' ? updated.premiumLaborWarranty : null);
+      setLiftgateRequired(typeof updated.liftgateRequired === 'boolean' ? updated.liftgateRequired : null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update warranty selection.');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to update order options.');
     } finally {
-      setBusyPartId(null);
-    }
-  }
-
-  async function handleSaveVin(partId: string) {
-    const vinValue = (vinDrafts[partId] || '').trim().toUpperCase();
-    setBusyPartId(partId);
-    setErrorMsg('');
-    try {
-      const updated = await cartService.updateItem(partId, { vin: vinValue });
-      setCart(updated);
-      setSavedVinPartId(partId);
-      setTimeout(() => {
-        setSavedVinPartId((prev) => (prev === partId ? null : prev));
-      }, 2500);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save VIN for fitment check.');
-    } finally {
-      setBusyPartId(null);
-    }
-  }
-
-  async function handleShippingTypeChange(shippingType: 'commercial' | 'residential') {
-    setErrorMsg('');
-    try {
-      const updated = await cartService.updateSettings({ shippingType });
-      setCart(updated);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update shipping method.');
+      setIsUpdatingOptions(false);
     }
   }
 
@@ -491,6 +434,8 @@ export function OrderPageClient() {
     totalQuantity: 0,
     partsSubtotal: 0,
     warrantyTotal: 0,
+    premiumLaborWarrantyCost: 0,
+    liftgateCost: 0,
     coreChargeTotal: 0,
     shippingCost: 0,
     grandTotal: 0,
@@ -507,19 +452,14 @@ export function OrderPageClient() {
 
   return (
     <main className="min-h-screen bg-neutral-50 pb-20">
-      <OrderHeroBanner
-        badge="Automobilic Parts Order"
-        title="Order Details & Shopping Cart"
-        subtitle="Review your parts, verify VIN fitment and warranty protection, and provide your customer information before checkout."
-        currentStep={2}
-        breadcrumbs={[
-          { label: 'Home', href: '/' },
-          { label: 'Shop', href: '/parts' },
-          { label: 'Order Details' },
-        ]}
-        showGuarantees
-      />
-
+      <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-neutral-500">
+          <Link href="/" className="transition hover:text-neutral-900">Home</Link>
+          <span aria-hidden="true">/</span>
+          <span className="font-semibold text-neutral-800">{pageTitle}</span>
+        </nav>
+        <h1 className="mt-3 text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">{pageTitle}</h1>
+      </div>
       <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <AnimatePresence>
           {errorMsg && (
@@ -744,18 +684,9 @@ export function OrderPageClient() {
                               />
                               <span className="text-[11px] text-neutral-500">
                                 ${item.price.toFixed(2)} each
-                                {item.warrantyPrice > 0
-                                  ? ` + $${item.warrantyPrice.toFixed(2)} warranty`
-                                  : ''}
                               </span>
                             </div>
                           </div>
-
-                          {item.description && (
-                            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-neutral-500">
-                              {item.description}
-                            </p>
-                          )}
 
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-3.5">
                             <div className="flex items-center gap-2.5">
@@ -798,115 +729,6 @@ export function OrderPageClient() {
                         </div>
                       </div>
 
-                      {/* VIN Fitment Verification Box */}
-                      <div className="mt-5 rounded-xl border border-neutral-200/80 bg-neutral-50/80 p-4">
-                        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                          <div className="flex items-start gap-2.5">
-                            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-yellow-100 text-[#8a6b00]">
-                              <IconShield className="h-3.5 w-3.5" />
-                            </span>
-                            <div>
-                              <span className="text-xs font-extrabold text-neutral-900">
-                                Vehicle Fitment VIN Check
-                              </span>
-                              <p className="text-[11px] text-neutral-500">
-                                Add your 17-digit VIN so our ASE specialists confirm exact compatibility before dispatch.
-                              </p>
-                            </div>
-                          </div>
-                          <AnimatePresence>
-                            {item.vin && (
-                              <motion.span
-                                initial={reduceMotion ? false : { opacity: 0, scale: 0.9 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={reduceMotion ? undefined : { opacity: 0, scale: 0.9 }}
-                                className="inline-flex max-w-full shrink-0 items-center gap-1 break-all rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[11px] font-extrabold text-emerald-800"
-                              >
-                                <IconCheck className="h-3 w-3 shrink-0" />
-                                VIN: {item.vin}
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                        </div>
-
-                        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                          <input
-                            type="text"
-                            maxLength={17}
-                            value={vinDrafts[item.partId] ?? ''}
-                            onChange={(e) =>
-                              setVinDrafts((prev) => ({
-                                ...prev,
-                                [item.partId]: e.target.value.toUpperCase(),
-                              }))
-                            }
-                            placeholder="Enter 17-Digit VIN (e.g. WBS33AY05RFL12345)"
-                            className="h-10 flex-1 rounded-xl border border-neutral-300 bg-white px-3.5 font-mono text-xs uppercase text-neutral-900 outline-none transition focus:border-[#a88100] focus:ring-4 focus:ring-[#facc15]/20"
-                          />
-                          <button
-                            type="button"
-                            disabled={isItemBusy}
-                            onClick={() => handleSaveVin(item.partId)}
-                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-neutral-950 px-4 text-xs font-extrabold text-white transition-all duration-200 hover:bg-[#eab308] hover:text-neutral-950 active:scale-[0.98] disabled:opacity-50"
-                          >
-                            {isItemBusy && <IconSpinner className="h-3.5 w-3.5" />}
-                            {savedVinPartId === item.partId ? (
-                              <>
-                                <IconCheck className="h-3.5 w-3.5" />
-                                <span>VIN Saved</span>
-                              </>
-                            ) : (
-                              <span>Verify &amp; Save VIN</span>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Warranty Coverage Selector */}
-                      <div className="mt-4">
-                        <span className="block text-xs font-extrabold text-neutral-900">
-                          Protection &amp; Warranty Coverage
-                        </span>
-                        <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                          {WARRANTY_OPTIONS.map((option) => {
-                            const isSelected = item.warrantyPlan === option.id;
-                            return (
-                              <motion.button
-                                whileHover={reduceMotion ? undefined : { y: -2 }}
-                                whileTap={reduceMotion ? undefined : { scale: 0.99 }}
-                                key={option.id}
-                                type="button"
-                                disabled={isItemBusy}
-                                onClick={() => handleWarrantyChange(item.partId, option.id)}
-                                className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-200 ${
-                                  isSelected
-                                    ? 'border-[#eab308] bg-yellow-50/75 shadow-sm ring-2 ring-[#facc15]/30'
-                                    : 'border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/60'
-                                }`}
-                              >
-                                <div>
-                                  <div className="flex items-center justify-between gap-1">
-                                    <span className="text-xs font-black text-neutral-950">
-                                      {option.price === 0 ? 'INCLUDED' : `+$${option.price}.00`}
-                                    </span>
-                                    {isSelected && (
-                                      <span className="inline-flex items-center gap-0.5 rounded-md bg-[#facc15] px-1.5 py-0.5 text-[9px] font-black uppercase text-neutral-950">
-                                        <IconCheck className="h-2.5 w-2.5" /> Selected
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="mt-1.5 text-xs font-extrabold text-neutral-900">
-                                    {option.title}
-                                  </p>
-                                </div>
-                                <p className="mt-1.5 text-[11px] leading-snug text-neutral-500">
-                                  {option.subtitle}
-                                </p>
-                              </motion.button>
-                            );
-                          })}
-                        </div>
-                      </div>
                     </motion.article>
                   );
                 })}
@@ -1223,95 +1045,9 @@ export function OrderPageClient() {
                     </span>
                   </div>
 
-                  {/* Customer Info Completion Progress Bar */}
-                  <div className="mt-3">
-                    <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span className="text-neutral-600">Order Details Readiness</span>
-                      <span
-                        className={
-                          customerInfoReady ? 'text-emerald-700' : 'text-[#8a6b00]'
-                        }
-                      >
-                        {filledRequiredCount} of 4 fields
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
-                      <motion.div
-                        initial={false}
-                        animate={{ width: `${(filledRequiredCount / 4) * 100}%` }}
-                        transition={{ duration: 0.35, ease: AUTOMOBILIC_EASE }}
-                        className={`h-full rounded-full ${
-                          customerInfoReady
-                            ? 'bg-emerald-500'
-                            : 'bg-gradient-to-r from-[#facc15] to-[#eab308]'
-                        }`}
-                      />
-                    </div>
-                  </div>
                 </div>
 
                 <div className="p-5 sm:p-6">
-                  {/* Freight Delivery Type Selector */}
-                  <div>
-                    <span className="flex items-center gap-1.5 text-xs font-extrabold text-neutral-800">
-                      <IconTruck className="h-4 w-4 text-[#8a6b00]" />
-                      Delivery Destination
-                    </span>
-                    <div className="mt-2.5 space-y-2">
-                      <label
-                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 text-xs transition-all ${
-                          cart?.shippingType !== 'residential'
-                            ? 'border-[#eab308] bg-yellow-50/70 ring-2 ring-[#facc15]/25'
-                            : 'border-neutral-200 bg-neutral-50/70 hover:border-neutral-300'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="shippingType"
-                          checked={cart?.shippingType !== 'residential'}
-                          onChange={() => handleShippingTypeChange('commercial')}
-                          className="mt-0.5 accent-[#eab308]"
-                        />
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between font-extrabold text-neutral-900">
-                            <span>Commercial / Repair Shop</span>
-                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-black text-emerald-700">
-                              FREE
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-[11px] text-neutral-500">
-                            Direct dock or repair shop delivery (forklift / bay access)
-                          </p>
-                        </div>
-                      </label>
-
-                      <label
-                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5 text-xs transition-all ${
-                          cart?.shippingType === 'residential'
-                            ? 'border-[#eab308] bg-yellow-50/70 ring-2 ring-[#facc15]/25'
-                            : 'border-neutral-200 bg-neutral-50/70 hover:border-neutral-300'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="shippingType"
-                          checked={cart?.shippingType === 'residential'}
-                          onChange={() => handleShippingTypeChange('residential')}
-                          className="mt-0.5 accent-[#eab308]"
-                        />
-                        <div className="flex-1">
-                          <div className="flex items-center justify-between font-extrabold text-neutral-900">
-                            <span>Residential + Liftgate</span>
-                            <span className="tabular-nums">$49.00</span>
-                          </div>
-                          <p className="mt-0.5 text-[11px] text-neutral-500">
-                            Home garage delivery with hydraulic liftgate unloading
-                          </p>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-
                   {/* Price Breakdown */}
                   <dl className="mt-5 space-y-2.5 border-t border-neutral-100 pt-4 text-xs">
                     <div className="flex items-center justify-between text-neutral-600">
@@ -1325,9 +1061,15 @@ export function OrderPageClient() {
                       <dd className="font-bold text-emerald-600">$0.00 (Waived)</dd>
                     </div>
                     <div className="flex items-center justify-between text-neutral-600">
-                      <dt>Protection &amp; Warranty</dt>
+                      <dt>Premium Labor Warranty</dt>
                       <dd className="font-bold text-neutral-900">
-                        <AnimatedPrice value={summary.warrantyTotal} />
+                        <AnimatedPrice value={summary.premiumLaborWarrantyCost} />
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Liftgate Delivery</dt>
+                      <dd className="font-bold text-neutral-900">
+                        <AnimatedPrice value={summary.liftgateCost} />
                       </dd>
                     </div>
                     <div className="flex items-center justify-between text-neutral-600">
@@ -1348,6 +1090,59 @@ export function OrderPageClient() {
                       </dd>
                     </div>
                   </dl>
+
+                  <section className="mt-5 overflow-hidden rounded-xl border border-neutral-200/90">
+                    <div className="flex items-center justify-between gap-3 bg-[#facc15] px-3.5 py-3 text-neutral-950">
+                      <h3 className="text-[11px] font-extrabold uppercase tracking-wide">Additional Options</h3>
+                      <span className="text-[10px] font-semibold">Selections required</span>
+                    </div>
+                    <div className="space-y-4 p-3.5">
+                      <div>
+                        <label htmlFor="premium-labor-warranty" className="flex items-center justify-between gap-2 text-xs font-bold text-neutral-900">
+                          <span>Premium Labor Warranty (Optional)</span>
+                          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-red-600">Required</span>
+                        </label>
+                        <select
+                          id="premium-labor-warranty"
+                          required
+                          value={premiumLaborWarranty === null ? '' : premiumLaborWarranty ? 'yes' : 'no'}
+                          disabled={isUpdatingOptions}
+                          onChange={(event) => handleAdditionalOptionChange('premiumLaborWarranty', event.target.value === 'yes')}
+                          className="mt-2 h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-xs font-medium text-neutral-800 outline-none transition focus:border-[#eab308] focus:ring-2 focus:ring-yellow-100 disabled:opacity-60"
+                        >
+                          <option value="" disabled>— Please Select —</option>
+                          <option value="no">No additional coverage ($0.00)</option>
+                          <option value="yes">Yes, increase labor to $95.00/hr (+$249.00)</option>
+                        </select>
+                        <p className="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+                          Increases covered labor reimbursement from $50/hr to $95/hr on approved warranty claims.
+                        </p>
+                      </div>
+                      <div>
+                        <label htmlFor="liftgate-required" className="flex items-center justify-between gap-2 text-xs font-bold text-neutral-900">
+                          <span>Residential / Liftgate Delivery</span>
+                          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-red-600">Required</span>
+                        </label>
+                        <select
+                          id="liftgate-required"
+                          required
+                          value={liftgateRequired === null ? '' : liftgateRequired ? 'yes' : 'no'}
+                          disabled={isUpdatingOptions}
+                          onChange={(event) => handleAdditionalOptionChange('liftgateRequired', event.target.value === 'yes')}
+                          className="mt-2 h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-xs font-medium text-neutral-800 outline-none transition focus:border-[#eab308] focus:ring-2 focus:ring-yellow-100 disabled:opacity-60"
+                        >
+                          <option value="" disabled>— Please Select —</option>
+                          <option value="no">No, I have a lift or loading dock ($0.00)</option>
+                          <option value="yes">Yes, I need a liftgate (+$99.00)</option>
+                        </select>
+                        <p className="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+                          Liftgate service lowers the pallet to ground level for easy unloading.
+                        </p>
+                      </div>
+                    </div>
+                  </section>
+
+
 
                   {/* Customer Readiness Card */}
                   <div
@@ -1390,7 +1185,7 @@ export function OrderPageClient() {
                     whileHover={reduceMotion ? undefined : { y: -1.5 }}
                     whileTap={reduceMotion ? undefined : { scale: 0.985 }}
                     type="button"
-                    disabled={isProceeding}
+                    disabled={isProceeding || isUpdatingOptions}
                     onClick={handleProceedToCheckout}
                     className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 shadow-sm transition-colors duration-200 hover:bg-[#eab308] hover:shadow-md disabled:opacity-60"
                   >
@@ -1677,7 +1472,7 @@ export function OrderPageClient() {
                       <span>
                         {order.summary.totalQuantity} item(s) •{' '}
                         {order.shippingType === 'residential'
-                          ? 'Residential + Liftgate'
+                          ? 'Residential Address'
                           : 'Commercial / Shop'}
                         {order.paymentMethod === 'paypal' && order.paymentDetails?.paypalCaptureId
                           ? ` • PayPal #${order.paymentDetails.paypalCaptureId}`

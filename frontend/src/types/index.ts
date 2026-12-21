@@ -69,6 +69,26 @@ export interface AdminOverview {
   recentOrders: AdminRecentOrder[];
 }
 
+export interface AdminOrdersResponse {
+  orders: AdminRecentOrder[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+  };
+}
+
+export interface AdminOrderFilters {
+  search?: string;
+  status?: AdminOrderStatus | '';
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
 export interface AutomationTask {
   _id: string;
   name: string;
@@ -183,6 +203,8 @@ export interface CartSummary {
   totalQuantity: number;
   partsSubtotal: number;
   warrantyTotal: number;
+  premiumLaborWarrantyCost: number;
+  liftgateCost: number;
   coreChargeTotal: number;
   shippingCost: number;
   grandTotal: number;
@@ -280,6 +302,8 @@ export interface CartData {
   sessionId: string;
   userId?: string | null;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty?: boolean;
+  liftgateRequired?: boolean;
   customerVin?: string;
   customerInfo?: CustomerInfo | null;
   items: CartItem[];
@@ -292,6 +316,8 @@ export interface OrderData {
   orderNumber: string;
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty: boolean;
+  liftgateRequired: boolean;
   paymentMethod: PaymentMethodType;
   paymentStatus: PaymentStatus;
   paymentDetails?: PaymentDetails | null;
@@ -311,6 +337,8 @@ export interface CreateOrderPayload {
   billingSameAsShipping: boolean;
   billingAddress?: AddressDetails;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty: boolean;
+  liftgateRequired: boolean;
   paymentMethod: PaymentMethodType;
   paymentDetails?: PaymentDetails;
 }
@@ -331,4 +359,12 @@ export interface AddCartItemPayload {
   quantity?: number;
   vin?: string;
   warrantyPlan?: WarrantyPlanType;
+}
+
+export interface CartSettingsPayload {
+  shippingType?: 'commercial' | 'residential';
+  customerVin?: string;
+  customerInfo?: Partial<CustomerInfo>;
+  premiumLaborWarranty?: boolean;
+  liftgateRequired?: boolean;
 }

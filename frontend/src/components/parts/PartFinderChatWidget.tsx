@@ -35,6 +35,8 @@ function PartResult({ part }: { part: DatabasePart }) {
 
 export function PartFinderChatWidget() {
   const [open, setOpen] = useState(false);
+  const [panelMounted, setPanelMounted] = useState(false);
+  const [panelVisible, setPanelVisible] = useState(false);
   const [greetingVisible, setGreetingVisible] = useState(true);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
@@ -42,6 +44,21 @@ export function PartFinderChatWidget() {
   const [error, setError] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const panelTimerRef = useRef<number | null>(null);
+
+  function openAssistant() {
+    if (panelTimerRef.current !== null) window.clearTimeout(panelTimerRef.current);
+    setPanelMounted(true);
+    setOpen(true);
+    window.requestAnimationFrame(() => setPanelVisible(true));
+  }
+
+  function closeAssistant() {
+    setOpen(false);
+    setPanelVisible(false);
+    if (panelTimerRef.current !== null) window.clearTimeout(panelTimerRef.current);
+    panelTimerRef.current = window.setTimeout(() => setPanelMounted(false), 220);
+  }
 
   useEffect(() => {
     if (open) {
@@ -52,7 +69,7 @@ export function PartFinderChatWidget() {
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') closeAssistant();
     }
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
@@ -91,21 +108,21 @@ export function PartFinderChatWidget() {
 
   return (
     <>
-      {open && (
+      {panelMounted && (
         <section
           role="dialog"
           aria-label="AI part finding assistant"
-          className="fixed inset-x-3 bottom-[5.5rem] z-[70] flex h-[min(680px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(680px,calc(100dvh-8rem))] sm:w-[400px]"
+          aria-hidden={!open}
+          className={`fixed inset-x-3 bottom-[5.5rem] z-[70] flex h-[min(680px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl transition-[opacity,transform] duration-200 ease-out sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(680px,calc(100dvh-8rem))] sm:w-[400px] ${panelVisible ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-3 scale-[0.98] opacity-0'}`}
         >
           <header className="flex items-center justify-between gap-3 bg-neutral-950 px-4 py-3.5 text-white">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#facc15] text-lg text-neutral-950" aria-hidden="true">✦</span>
               <div className="min-w-0">
-                <h2 className="truncate text-sm font-extrabold">Parts Assistant</h2>
-                <p className="mt-0.5 text-[11px] text-neutral-300">Catalog-backed fitment search</p>
+                <h2 className="truncate text-sm font-black lowercase tracking-wide">automobilic</h2>
               </div>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close assistant" className="rounded-lg p-2 text-neutral-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#facc15]">
+            <button type="button" onClick={closeAssistant} aria-label="Close assistant" className="rounded-lg p-2 text-neutral-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#facc15]">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5"><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
           </header>
@@ -167,7 +184,7 @@ export function PartFinderChatWidget() {
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5"><path d="m5 5 10 10M15 5 5 15" /></svg>
             </button>
-            <button type="button" onClick={() => setOpen(true)} className="block pr-3 text-left">
+            <button type="button" onClick={openAssistant} className="block pr-3 text-left">
               <span className="block text-sm font-extrabold leading-5 text-blue-600"> your Autobot is here</span>
               <span className="mt-1.5 block text-xs leading-5 text-slate-700">Tell me what you need. You can come back to chat anytime.</span>
             </button>
@@ -175,7 +192,7 @@ export function PartFinderChatWidget() {
         )}
         <button
           type="button"
-          onClick={() => setOpen((current) => !current)}
+          onClick={open ? closeAssistant : openAssistant}
           aria-expanded={open}
           aria-label={open ? 'Close parts assistant' : 'Open parts assistant'}
           className="group relative h-[68px] w-[68px] shrink-0 overflow-visible rounded-full border-[3px] border-[#eab308] bg-[#facc15] shadow-[0_6px_22px_rgba(15,23,42,0.2)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_10px_28px_rgba(15,23,42,0.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-700 before:pointer-events-none before:absolute before:-inset-1 before:rounded-full before:border-2 before:border-[#facc15]/70 before:animate-[assistant-pulse_1.8s_ease-out_infinite]"

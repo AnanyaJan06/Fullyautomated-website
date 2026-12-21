@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function OrderPage() {
-  return <OrderPageClient />;
+  return <OrderPageClient pageTitle="Order Details" />;
 }

@@ -656,7 +656,26 @@ export function CheckoutPageClient() {
       }
 
       const result = await orderService.createOrder({
+<<<<<<< HEAD
         ...basePayload,
+=======
+        customer: {
+          firstName: customer.firstName.trim(),
+          lastName: customer.lastName.trim(),
+          email: customer.email.trim().toLowerCase(),
+          phone: customer.phone.trim(),
+          alternatePhone: customer.alternatePhone?.trim() || '',
+          companyName: customer.companyName?.trim() || '',
+          accountType: customer.accountType,
+          orderNotes: customer.orderNotes?.trim() || '',
+        },
+        shippingAddress: normalizedShipping,
+        billingSameAsShipping,
+        billingAddress: normalizedBilling,
+        shippingType: cart.shippingType,
+        premiumLaborWarranty: cart.premiumLaborWarranty === true,
+        liftgateRequired: cart.liftgateRequired === true,
+>>>>>>> 75a432e1fc087ddc4b730d49a23b8e13c6f14c5a
         paymentMethod,
         paymentDetails,
       });
@@ -686,6 +705,8 @@ export function CheckoutPageClient() {
     totalQuantity: 0,
     partsSubtotal: 0,
     warrantyTotal: 0,
+    premiumLaborWarrantyCost: 0,
+    liftgateCost: 0,
     coreChargeTotal: 0,
     shippingCost: 0,
     grandTotal: 0,
@@ -1010,7 +1031,7 @@ export function CheckoutPageClient() {
                 <div className="text-xs text-neutral-600">
                   <span className="font-bold text-neutral-900">Delivery Method:</span>{' '}
                   {confirmedOrder.shippingType === 'residential'
-                    ? 'Residential + Liftgate ($49.00)'
+                    ? 'Residential Address ($49.00)'
                     : 'Commercial / Repair Shop (FREE)'}{' '}
                   • <span className="font-bold text-neutral-900">Payment:</span>{' '}
                   {PAYMENT_METHODS.find((m) => m.id === confirmedOrder.paymentMethod)?.title ||
@@ -1329,11 +1350,11 @@ export function CheckoutPageClient() {
                     />
                     <div className="flex-1">
                       <div className="flex items-center justify-between gap-2 font-extrabold text-neutral-900">
-                        <span>Residential + Liftgate</span>
+                        <span>Residential Address</span>
                         <span className="tabular-nums">$49.00</span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-neutral-500">
-                        Home garage delivery with hydraulic liftgate unloading
+                        Delivery to a home or residential address
                       </p>
                     </div>
                   </label>
@@ -2534,10 +2555,12 @@ export function CheckoutPageClient() {
                       <dd className="font-bold text-emerald-600">$0.00 (Waived)</dd>
                     </div>
                     <div className="flex items-center justify-between text-neutral-600">
-                      <dt>Protection &amp; Warranty</dt>
-                      <dd className="font-bold text-neutral-900">
-                        <AnimatedPrice value={summary.warrantyTotal} />
-                      </dd>
+                      <dt>Premium Labor Warranty</dt>
+                      <dd className="font-bold text-neutral-900"><AnimatedPrice value={summary.premiumLaborWarrantyCost} /></dd>
+                    </div>
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Liftgate Delivery</dt>
+                      <dd className="font-bold text-neutral-900"><AnimatedPrice value={summary.liftgateCost} /></dd>
                     </div>
                     <div className="flex items-center justify-between text-neutral-600">
                       <dt className="inline-flex items-center gap-1">

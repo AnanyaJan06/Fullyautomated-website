@@ -83,6 +83,8 @@ export interface IOrderSummary {
   totalQuantity: number;
   partsSubtotal: number;
   warrantyTotal: number;
+  premiumLaborWarrantyCost?: number;
+  liftgateCost?: number;
   coreChargeTotal: number;
   shippingCost: number;
   grandTotal: number;
@@ -94,6 +96,8 @@ export interface IOrder {
   sessionId: string;
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty: boolean;
+  liftgateRequired: boolean;
   paymentMethod: PaymentMethodType;
   paymentStatus: PaymentStatusType;
   paymentDetails?: IOrderPaymentDetails;
@@ -181,6 +185,8 @@ const OrderSummarySchema = new Schema<IOrderSummary>(
     totalQuantity: { type: Number, required: true, min: 1 },
     partsSubtotal: { type: Number, required: true, min: 0 },
     warrantyTotal: { type: Number, required: true, min: 0 },
+    premiumLaborWarrantyCost: { type: Number, default: 0, min: 0 },
+    liftgateCost: { type: Number, default: 0, min: 0 },
     coreChargeTotal: { type: Number, required: true, default: 0, min: 0 },
     shippingCost: { type: Number, required: true, min: 0 },
     grandTotal: { type: Number, required: true, min: 0 },
@@ -241,6 +247,8 @@ const OrderSchema = new Schema<IOrder>(
       enum: ['commercial', 'residential'],
       default: 'commercial',
     },
+    premiumLaborWarranty: { type: Boolean, default: false },
+    liftgateRequired: { type: Boolean, default: false },
     paymentMethod: {
       type: String,
       enum: ['paypal', 'card', 'invoice', 'financing'],
@@ -291,7 +299,11 @@ const OrderSchema = new Schema<IOrder>(
 );
 
 OrderSchema.index({ createdAt: -1 });
+<<<<<<< HEAD
 OrderSchema.index({ 'paymentDetails.paypalOrderId': 1 }, { unique: true, sparse: true });
 OrderSchema.index({ 'paymentDetails.paypalCaptureId': 1 }, { sparse: true });
+=======
+OrderSchema.index({ status: 1, createdAt: -1, _id: -1 });
+>>>>>>> 75a432e1fc087ddc4b730d49a23b8e13c6f14c5a
 
 export const Order = mongoose.model<IOrder>('Order', OrderSchema);

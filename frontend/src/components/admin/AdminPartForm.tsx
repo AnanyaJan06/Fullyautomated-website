@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ApiError } from '@/lib/api';
 import { adminService } from '@/services/admin.service';
 import type { AdminPartPayload, DatabasePart } from '@/types';
@@ -15,7 +16,9 @@ const inputClass = 'w-full rounded-lg border border-neutral-300 bg-white px-3.5 
 const labelClass = 'mb-1.5 block text-xs font-bold text-neutral-700';
 
 export function AdminPartForm({ part, onClose, onSaved }: Props) {
+  const reduceMotion = useReducedMotion();
   const isEditing = Boolean(part);
+  const dialogRef = useRef<HTMLElement>(null);
   const [name, setName] = useState(part?.part ?? '');
   const [partType, setPartType] = useState<'engine' | 'transmission'>(part?.partType ?? 'engine');
   const [make, setMake] = useState(part?.make ?? '');
@@ -27,6 +30,17 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
   const [images, setImages] = useState((part?.images ?? []).join('\n'));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])')?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, []);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -81,8 +95,38 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-neutral-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="part-form-title" className="max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
+    <motion.div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-neutral-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
+      onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}
+    >
+      <motion.section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="part-form-title"
+        ref={dialogRef}
+        initial={{ opacity: 0, y: reduceMotion ? 0 : 20, scale: reduceMotion ? 1 : 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: reduceMotion ? 0 : 12, scale: reduceMotion ? 1 : 0.99 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 0.61, 0.36, 1] }}
+        className="max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+        onKeyDown={(event) => {
+          if (event.key !== 'Tab' || !dialogRef.current) return;
+          const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]'));
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
+      >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-neutral-200 bg-white px-5 py-4 sm:px-7">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-neutral-500">Catalogue management</p>
@@ -111,7 +155,7 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
             <button type="submit" disabled={saving} className="rounded-lg bg-[#facc15] px-5 py-2.5 text-sm font-extrabold text-neutral-950 transition hover:bg-[#eab308] disabled:cursor-wait disabled:opacity-60">{saving ? 'Saving…' : isEditing ? 'Save changes' : 'Add part'}</button>
           </footer>
         </form>
-      </section>
-    </div>
+      </motion.section>
+    </motion.div>
   );
 }

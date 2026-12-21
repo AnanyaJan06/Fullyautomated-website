@@ -222,6 +222,8 @@ export function serializeOrder(order: OrderDocument) {
     orderNumber: order.orderNumber,
     status: order.status,
     shippingType: order.shippingType,
+    premiumLaborWarranty: order.premiumLaborWarranty,
+    liftgateRequired: order.liftgateRequired,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus || 'pending',
     paymentDetails: order.paymentDetails
@@ -301,6 +303,8 @@ export function serializeOrder(order: OrderDocument) {
       totalQuantity: order.summary.totalQuantity,
       partsSubtotal: Number(order.summary.partsSubtotal),
       warrantyTotal: Number(order.summary.warrantyTotal),
+      premiumLaborWarrantyCost: Number(order.summary.premiumLaborWarrantyCost || 0),
+      liftgateCost: Number(order.summary.liftgateCost || 0),
       coreChargeTotal: Number(order.summary.coreChargeTotal),
       shippingCost: Number(order.summary.shippingCost),
       grandTotal: Number(order.summary.grandTotal),
@@ -322,6 +326,8 @@ export const createOrder = async (
       billingSameAsShipping = false,
       billingAddress,
       shippingType,
+      premiumLaborWarranty,
+      liftgateRequired,
       paymentMethod,
       paymentDetails,
     } = req.body ?? {};
@@ -339,6 +345,12 @@ export const createOrder = async (
     if (shippingType === 'commercial' || shippingType === 'residential') {
       cart.shippingType = shippingType;
     }
+    if (typeof premiumLaborWarranty !== 'boolean' || typeof liftgateRequired !== 'boolean') {
+      ApiResponse.error(res, 'Please select both additional order options before placing your order.', 400);
+      return;
+    }
+    cart.premiumLaborWarranty = premiumLaborWarranty;
+    cart.liftgateRequired = liftgateRequired;
 
     const customerResult = validateCustomer(customer);
     if (customerResult.error || !customerResult.data) {
@@ -413,6 +425,8 @@ export const createOrder = async (
       sessionId: cart.sessionId || sessionId,
       status: 'confirmed',
       shippingType: cart.shippingType,
+      premiumLaborWarranty: cart.premiumLaborWarranty === true,
+      liftgateRequired: cart.liftgateRequired === true,
       paymentMethod: validPaymentMethod,
       paymentStatus: validPaymentMethod === 'card' ? 'paid' : 'pending',
       paymentDetails: paymentResult.data,
@@ -426,6 +440,8 @@ export const createOrder = async (
 
     // Clear cart items and preserve latest customer details on the cart for future orders
     cart.items = [];
+    cart.premiumLaborWarranty = undefined;
+    cart.liftgateRequired = undefined;
     cart.customerInfo = {
       firstName: customerResult.data.firstName,
       lastName: customerResult.data.lastName,
