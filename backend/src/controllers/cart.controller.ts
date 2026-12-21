@@ -24,6 +24,8 @@ const WARRANTY_PRICES: Record<WarrantyPlanType, number> = {
   extended_3yr: 89,
   lifetime_pro: 149,
 };
+const PREMIUM_LABOR_WARRANTY_PRICE = 249;
+const LIFTGATE_PRICE = 99;
 
 function getWarrantyPrice(plan?: string): { plan: WarrantyPlanType; price: number } {
   if (plan === 'extended_3yr' || plan === 'lifetime_pro') {
@@ -123,21 +125,23 @@ export function serializeCart(cart: CartDocument) {
     price: Number(item.price),
     quantity: Number(item.quantity),
     vin: item.vin || '',
-    warrantyPlan: item.warrantyPlan || 'standard',
-    warrantyPrice: Number(item.warrantyPrice || 0),
-    lineSubtotal: Number(((item.price + (item.warrantyPrice || 0)) * item.quantity).toFixed(2)),
+    warrantyPlan: 'standard' as WarrantyPlanType,
+    warrantyPrice: 0,
+    lineSubtotal: Number((item.price * item.quantity).toFixed(2)),
   }));
 
   const totalQuantity = items.reduce((acc, item) => acc + item.quantity, 0);
   const partsSubtotal = Number(
     items.reduce((acc, item) => acc + item.price * item.quantity, 0).toFixed(2)
   );
-  const warrantyTotal = Number(
-    items.reduce((acc, item) => acc + item.warrantyPrice * item.quantity, 0).toFixed(2)
-  );
+  const warrantyTotal = 0;
+  const premiumLaborWarrantyCost = items.length > 0 && cart.premiumLaborWarranty === true
+    ? PREMIUM_LABOR_WARRANTY_PRICE
+    : 0;
+  const liftgateCost = items.length > 0 && cart.liftgateRequired === true ? LIFTGATE_PRICE : 0;
   const shippingCost =
     items.length === 0 ? 0 : cart.shippingType === 'residential' ? 49 : 0;
-  const grandTotal = Number((partsSubtotal + warrantyTotal + shippingCost).toFixed(2));
+  const grandTotal = Number((partsSubtotal + warrantyTotal + premiumLaborWarrantyCost + liftgateCost + shippingCost).toFixed(2));
 
   const customerInfo = cart.customerInfo
     ? {
@@ -157,6 +161,8 @@ export function serializeCart(cart: CartDocument) {
     sessionId: cart.sessionId,
     userId: cart.userId ? String(cart.userId) : null,
     shippingType: cart.shippingType || 'commercial',
+    premiumLaborWarranty: cart.premiumLaborWarranty,
+    liftgateRequired: cart.liftgateRequired,
     customerVin: cart.customerVin || '',
     customerInfo,
     items,
@@ -164,6 +170,8 @@ export function serializeCart(cart: CartDocument) {
       totalQuantity,
       partsSubtotal,
       warrantyTotal,
+      premiumLaborWarrantyCost,
+      liftgateCost,
       coreChargeTotal: 0,
       shippingCost,
       grandTotal,
@@ -362,11 +370,17 @@ export const updateCartSettings = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { shippingType, customerVin, customerInfo } = req.body ?? {};
+    const { shippingType, customerVin, customerInfo, premiumLaborWarranty, liftgateRequired } = req.body ?? {};
     const cart = await findOrCreateCart(req);
 
     if (shippingType === 'commercial' || shippingType === 'residential') {
       cart.shippingType = shippingType;
+    }
+    if (typeof premiumLaborWarranty === 'boolean') {
+      cart.premiumLaborWarranty = premiumLaborWarranty;
+    }
+    if (typeof liftgateRequired === 'boolean') {
+      cart.liftgateRequired = liftgateRequired;
     }
     if (typeof customerVin === 'string') {
       cart.customerVin = customerVin.trim().toUpperCase();

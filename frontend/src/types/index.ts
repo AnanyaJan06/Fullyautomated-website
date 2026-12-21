@@ -203,6 +203,8 @@ export interface CartSummary {
   totalQuantity: number;
   partsSubtotal: number;
   warrantyTotal: number;
+  premiumLaborWarrantyCost: number;
+  liftgateCost: number;
   coreChargeTotal: number;
   shippingCost: number;
   grandTotal: number;
@@ -263,6 +265,8 @@ export interface CartData {
   sessionId: string;
   userId?: string | null;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty?: boolean;
+  liftgateRequired?: boolean;
   customerVin?: string;
   customerInfo?: CustomerInfo | null;
   items: CartItem[];
@@ -275,6 +279,8 @@ export interface OrderData {
   orderNumber: string;
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty: boolean;
+  liftgateRequired: boolean;
   paymentMethod: PaymentMethodType;
   paymentDetails?: PaymentDetails | null;
   customer: CustomerInfo;
@@ -293,6 +299,8 @@ export interface CreateOrderPayload {
   billingSameAsShipping: boolean;
   billingAddress?: AddressDetails;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty: boolean;
+  liftgateRequired: boolean;
   paymentMethod: PaymentMethodType;
   paymentDetails?: PaymentDetails;
 }
@@ -313,4 +321,12 @@ export interface AddCartItemPayload {
   quantity?: number;
   vin?: string;
   warrantyPlan?: WarrantyPlanType;
+}
+
+export interface CartSettingsPayload {
+  shippingType?: 'commercial' | 'residential';
+  customerVin?: string;
+  customerInfo?: Partial<CustomerInfo>;
+  premiumLaborWarranty?: boolean;
+  liftgateRequired?: boolean;
 }

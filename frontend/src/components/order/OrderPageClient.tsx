@@ -12,7 +12,6 @@ import type {
   CartItem,
   CustomerInfo,
   OrderData,
-  WarrantyPlanType,
 } from '@/types';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,32 +30,6 @@ const CONDITION_STYLES: Record<CartItem['condition'], { label: string; className
     className: 'bg-neutral-700 text-white',
   },
 };
-
-const WARRANTY_OPTIONS: {
-  id: WarrantyPlanType;
-  title: string;
-  subtitle: string;
-  price: number;
-}[] = [
-  {
-    id: 'standard',
-    title: 'Standard Fitment & Powertrain Warranty',
-    subtitle: 'Baseline coverage against manufacturing & internal component defects',
-    price: 0,
-  },
-  {
-    id: 'extended_3yr',
-    title: '3-Year / 50,000-Mile Extended Protection',
-    subtitle: 'Includes seal, gasket & internal assembly replacement coverage',
-    price: 89,
-  },
-  {
-    id: 'lifetime_pro',
-    title: 'Pro No-Fault Nationwide Replacement Warranty',
-    subtitle: 'Priority overnight replacement + labor reimbursement allowance',
-    price: 149,
-  },
-];
 
 const ACCOUNT_PROFILE_OPTIONS: {
   id: AccountType;
@@ -196,8 +169,9 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
   const [isLoading, setIsLoading] = useState(true);
   const [busyPartId, setBusyPartId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
-  const [vinDrafts, setVinDrafts] = useState<Record<string, string>>({});
-  const [savedVinPartId, setSavedVinPartId] = useState<string | null>(null);
+  const [premiumLaborWarranty, setPremiumLaborWarranty] = useState<boolean | null>(null);
+  const [liftgateRequired, setLiftgateRequired] = useState<boolean | null>(null);
+  const [isUpdatingOptions, setIsUpdatingOptions] = useState(false);
 
   // Customer information fields
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo>({
@@ -246,11 +220,8 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
     if (cached) {
       setCart(cached);
       hydrateCustomer(cached);
-      const initialVins: Record<string, string> = {};
-      cached.items.forEach((i) => {
-        initialVins[i.partId] = i.vin || storedUser?.primaryVehicle?.vin || '';
-      });
-      setVinDrafts(initialVins);
+      setPremiumLaborWarranty(typeof cached.premiumLaborWarranty === 'boolean' ? cached.premiumLaborWarranty : null);
+      setLiftgateRequired(typeof cached.liftgateRequired === 'boolean' ? cached.liftgateRequired : null);
     } else if (storedUser) {
       hydrateCustomer(null);
     }
@@ -261,11 +232,8 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
       .then((freshCart) => {
         setCart(freshCart);
         hydrateCustomer(freshCart);
-        const initialVins: Record<string, string> = {};
-        freshCart.items.forEach((i) => {
-          initialVins[i.partId] = i.vin || storedUser?.primaryVehicle?.vin || '';
-        });
-        setVinDrafts(initialVins);
+        setPremiumLaborWarranty(typeof freshCart.premiumLaborWarranty === 'boolean' ? freshCart.premiumLaborWarranty : null);
+        setLiftgateRequired(typeof freshCart.liftgateRequired === 'boolean' ? freshCart.liftgateRequired : null);
       })
       .catch((err) => {
         setErrorMsg(
@@ -368,6 +336,10 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
 
   async function handleProceedToCheckout() {
     if (!cart || cart.items.length === 0) return;
+    if (premiumLaborWarranty === null || liftgateRequired === null) {
+      setErrorMsg('Please select both additional order options before checkout.');
+      return;
+    }
     setIsProceeding(true);
     setErrorMsg('');
     try {
@@ -415,34 +387,18 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
     }
   }
 
-  async function handleWarrantyChange(partId: string, warrantyPlan: WarrantyPlanType) {
-    setBusyPartId(partId);
+  async function handleAdditionalOptionChange(option: 'premiumLaborWarranty' | 'liftgateRequired', value: boolean) {
+    setIsUpdatingOptions(true);
     setErrorMsg('');
     try {
-      const updated = await cartService.updateItem(partId, { warrantyPlan });
+      const updated = await cartService.updateSettings({ [option]: value });
       setCart(updated);
+      setPremiumLaborWarranty(typeof updated.premiumLaborWarranty === 'boolean' ? updated.premiumLaborWarranty : null);
+      setLiftgateRequired(typeof updated.liftgateRequired === 'boolean' ? updated.liftgateRequired : null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update warranty selection.');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to update order options.');
     } finally {
-      setBusyPartId(null);
-    }
-  }
-
-  async function handleSaveVin(partId: string) {
-    const vinValue = (vinDrafts[partId] || '').trim().toUpperCase();
-    setBusyPartId(partId);
-    setErrorMsg('');
-    try {
-      const updated = await cartService.updateItem(partId, { vin: vinValue });
-      setCart(updated);
-      setSavedVinPartId(partId);
-      setTimeout(() => {
-        setSavedVinPartId((prev) => (prev === partId ? null : prev));
-      }, 2500);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to save VIN for fitment check.');
-    } finally {
-      setBusyPartId(null);
+      setIsUpdatingOptions(false);
     }
   }
 
@@ -493,6 +449,8 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
     totalQuantity: 0,
     partsSubtotal: 0,
     warrantyTotal: 0,
+    premiumLaborWarrantyCost: 0,
+    liftgateCost: 0,
     coreChargeTotal: 0,
     shippingCost: 0,
     grandTotal: 0,
@@ -731,93 +689,6 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                       </div>
                     </div>
 
-                    {/* VIN Fitment Verification Box */}
-                    <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                        <div>
-                          <span className="text-xs font-extrabold text-neutral-900">
-                            Vehicle fitment check
-                          </span>
-                          <p className="text-[11px] text-neutral-500">
-                            Add your 17-digit VIN to help confirm this part fits your vehicle before shipping.
-                          </p>
-                        </div>
-                        {item.vin && (
-                          <span className="animate-scale-in inline-flex max-w-full shrink-0 items-center gap-1 break-all rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
-                            ✓ VIN Saved: {item.vin}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
-                        <input
-                          type="text"
-                          maxLength={17}
-                          value={vinDrafts[item.partId] ?? ''}
-                          onChange={(e) =>
-                            setVinDrafts((prev) => ({
-                              ...prev,
-                              [item.partId]: e.target.value.toUpperCase(),
-                            }))
-                          }
-                          placeholder="Enter 17-Digit VIN (e.g. WBS33AY05RFL12345)"
-                          className="h-9 flex-1 rounded-lg border border-neutral-300 bg-white px-3 font-mono text-xs uppercase text-neutral-900 outline-none transition-colors focus:border-[#eab308]"
-                        />
-                        <button
-                          type="button"
-                          disabled={isItemBusy}
-                          onClick={() => handleSaveVin(item.partId)}
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-4 text-xs font-bold text-white transition-all duration-200 hover:bg-[#eab308] hover:text-neutral-950 active:scale-[0.98] disabled:opacity-50"
-                        >
-                          {isItemBusy && <CartSpinner className="h-3 w-3" />}
-                          {savedVinPartId === item.partId ? '✓ VIN Saved' : 'Verify & Save VIN'}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Protection & Warranty Plan Selector */}
-                    <div className="mt-4">
-                      <span className="block text-xs font-extrabold text-neutral-900">
-                        Warranty coverage
-                      </span>
-                      <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                        {WARRANTY_OPTIONS.map((option) => {
-                          const isSelected = item.warrantyPlan === option.id;
-                          return (
-                            <button
-                              key={option.id}
-                              type="button"
-                              disabled={isItemBusy}
-                              onClick={() => handleWarrantyChange(item.partId, option.id)}
-                              className={`flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-200 ${
-                                isSelected
-                                  ? 'border-[#eab308] bg-yellow-50/60 ring-1 ring-[#eab308]'
-                                  : 'border-neutral-200 bg-white hover:border-neutral-300'
-                              }`}
-                            >
-                              <div>
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-xs font-extrabold text-neutral-900">
-                                    {option.price === 0 ? 'INCLUDED' : `+$${option.price}.00`}
-                                  </span>
-                                  {isSelected && (
-                                    <span className="rounded bg-[#facc15] px-1.5 py-0.5 text-[9px] font-black uppercase text-neutral-950">
-                                      Selected
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="mt-1 text-xs font-bold text-neutral-800">
-                                  {option.title}
-                                </p>
-                              </div>
-                              <p className="mt-1.5 text-[11px] leading-snug text-neutral-500">
-                                {option.subtitle}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
                   </article>
                 );
               })}
@@ -1162,16 +1033,67 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                       />
                       <div className="flex-1">
                         <div className="flex items-center justify-between font-bold text-neutral-900">
-                          <span>Residential + Liftgate</span>
+                          <span>Residential Address</span>
                           <span>$49.00</span>
                         </div>
                         <p className="mt-0.5 text-[11px] text-neutral-500">
-                          Home garage delivery with hydraulic liftgate unloading
+                          Delivery to a home or residential address
                         </p>
                       </div>
                     </label>
                   </div>
                 </div>
+
+                <section className="mt-5 overflow-hidden rounded-xl border border-neutral-200">
+                  <div className="flex items-center justify-between gap-3 bg-[#facc15] px-3.5 py-3 text-neutral-950">
+                    <h3 className="text-[11px] font-extrabold uppercase tracking-wide">Additional Options</h3>
+                    <span className="text-[10px] font-semibold">Selections required</span>
+                  </div>
+                  <div className="space-y-4 p-3.5">
+                    <div>
+                      <label htmlFor="premium-labor-warranty" className="flex items-center justify-between gap-2 text-xs font-bold text-neutral-900">
+                        <span>Premium Labor Warranty (Optional)</span>
+                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-red-600">Required</span>
+                      </label>
+                      <select
+                        id="premium-labor-warranty"
+                        required
+                        value={premiumLaborWarranty === null ? '' : premiumLaborWarranty ? 'yes' : 'no'}
+                        disabled={isUpdatingOptions}
+                        onChange={(event) => handleAdditionalOptionChange('premiumLaborWarranty', event.target.value === 'yes')}
+                        className="mt-2 h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-xs font-medium text-neutral-800 outline-none transition focus:border-[#eab308] focus:ring-2 focus:ring-yellow-100 disabled:opacity-60"
+                      >
+                        <option value="" disabled>— Please Select —</option>
+                        <option value="no">No additional coverage ($0.00)</option>
+                        <option value="yes">Yes, increase labor to $95.00/hr (+$249.00)</option>
+                      </select>
+                      <p className="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+                        Increases covered labor reimbursement from $50/hr to $95/hr on approved warranty claims.
+                      </p>
+                    </div>
+                    <div>
+                      <label htmlFor="liftgate-required" className="flex items-center justify-between gap-2 text-xs font-bold text-neutral-900">
+                        <span>Residential / Liftgate Delivery</span>
+                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-red-600">Required</span>
+                      </label>
+                      <select
+                        id="liftgate-required"
+                        required
+                        value={liftgateRequired === null ? '' : liftgateRequired ? 'yes' : 'no'}
+                        disabled={isUpdatingOptions}
+                        onChange={(event) => handleAdditionalOptionChange('liftgateRequired', event.target.value === 'yes')}
+                        className="mt-2 h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 text-xs font-medium text-neutral-800 outline-none transition focus:border-[#eab308] focus:ring-2 focus:ring-yellow-100 disabled:opacity-60"
+                      >
+                        <option value="" disabled>— Please Select —</option>
+                        <option value="no">No, I have a lift or loading dock ($0.00)</option>
+                        <option value="yes">Yes, I need a liftgate (+$99.00)</option>
+                      </select>
+                      <p className="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+                        Liftgate service lowers the pallet to ground level for easy unloading.
+                      </p>
+                    </div>
+                  </div>
+                </section>
 
                 {/* Price Breakdown */}
                 <dl className="mt-5 space-y-2.5 border-t border-neutral-100 pt-4 text-xs">
@@ -1185,12 +1107,18 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                     <dt>Core Deposit / Exchange Fee</dt>
                     <dd className="font-bold text-emerald-600">$0.00 (Waived)</dd>
                   </div>
-                  <div className="flex items-center justify-between text-neutral-600">
-                    <dt>Protection &amp; Warranty Coverage</dt>
-                    <dd className="font-bold tabular-nums text-neutral-900">
-                      ${summary.warrantyTotal.toFixed(2)}
-                    </dd>
-                  </div>
+                  {summary.premiumLaborWarrantyCost > 0 && (
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Premium Labor Warranty</dt>
+                      <dd className="font-bold tabular-nums text-neutral-900">${summary.premiumLaborWarrantyCost.toFixed(2)}</dd>
+                    </div>
+                  )}
+                  {summary.liftgateCost > 0 && (
+                    <div className="flex items-center justify-between text-neutral-600">
+                      <dt>Liftgate Delivery</dt>
+                      <dd className="font-bold tabular-nums text-neutral-900">${summary.liftgateCost.toFixed(2)}</dd>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-neutral-600">
                     <dt>Freight &amp; Handling</dt>
                     <dd className="font-bold tabular-nums text-neutral-900">
@@ -1435,7 +1363,7 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                       <span>
                         {order.summary.totalQuantity} item(s) •{' '}
                         {order.shippingType === 'residential'
-                          ? 'Residential + Liftgate'
+                          ? 'Residential Address'
                           : 'Commercial / Shop'}
                       </span>
                       <span>{new Date(order.createdAt).toLocaleDateString()}</span>

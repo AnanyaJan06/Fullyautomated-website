@@ -39,6 +39,8 @@ export interface ICart {
   sessionId: string;
   items: ICartItem[];
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty?: boolean;
+  liftgateRequired?: boolean;
   customerVin?: string;
   customerInfo?: ICartCustomerInfo;
   createdAt: Date;
@@ -166,6 +168,8 @@ const CartSchema = new Schema<ICart>(
       enum: ['commercial', 'residential'],
       default: 'commercial',
     },
+    premiumLaborWarranty: { type: Boolean },
+    liftgateRequired: { type: Boolean },
     customerVin: {
       type: String,
       trim: true,

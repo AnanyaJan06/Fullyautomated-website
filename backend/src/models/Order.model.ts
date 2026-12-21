@@ -76,6 +76,8 @@ export interface IOrderSummary {
   totalQuantity: number;
   partsSubtotal: number;
   warrantyTotal: number;
+  premiumLaborWarrantyCost?: number;
+  liftgateCost?: number;
   coreChargeTotal: number;
   shippingCost: number;
   grandTotal: number;
@@ -87,6 +89,8 @@ export interface IOrder {
   sessionId: string;
   status: OrderStatus;
   shippingType: 'commercial' | 'residential';
+  premiumLaborWarranty: boolean;
+  liftgateRequired: boolean;
   paymentMethod: PaymentMethodType;
   paymentDetails?: IOrderPaymentDetails;
   customer: IOrderCustomer;
@@ -173,6 +177,8 @@ const OrderSummarySchema = new Schema<IOrderSummary>(
     totalQuantity: { type: Number, required: true, min: 1 },
     partsSubtotal: { type: Number, required: true, min: 0 },
     warrantyTotal: { type: Number, required: true, min: 0 },
+    premiumLaborWarrantyCost: { type: Number, default: 0, min: 0 },
+    liftgateCost: { type: Number, default: 0, min: 0 },
     coreChargeTotal: { type: Number, required: true, default: 0, min: 0 },
     shippingCost: { type: Number, required: true, min: 0 },
     grandTotal: { type: Number, required: true, min: 0 },
@@ -227,6 +233,8 @@ const OrderSchema = new Schema<IOrder>(
       enum: ['commercial', 'residential'],
       default: 'commercial',
     },
+    premiumLaborWarranty: { type: Boolean, default: false },
+    liftgateRequired: { type: Boolean, default: false },
     paymentMethod: {
       type: String,
       enum: ['card', 'invoice', 'financing'],
