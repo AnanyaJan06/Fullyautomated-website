@@ -12,14 +12,12 @@ import { AdminPartForm } from '@/components/admin/AdminPartForm';
 import {
   IconAnalytics,
   IconCatalogue,
-  IconCheckCircle,
   IconChevronLeft,
   IconChevronRight,
   IconClockAlert,
   IconCustomers,
   IconDashboard,
   IconDiscounts,
-  IconDollar,
   IconEdit,
   IconExternalLink,
   IconImage,
@@ -41,6 +39,7 @@ import type {
   AdminOverview,
   AdminRecentOrder,
   DatabasePart,
+  OrderData,
   PartCondition,
   User,
 } from '@/types';
@@ -115,6 +114,11 @@ export default function DashboardPage() {
   const [orderHasNextPage, setOrderHasNextPage] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
+  const [orderDetailsOpen, setOrderDetailsOpen] = useState(false);
+  const [orderDetailsNumber, setOrderDetailsNumber] = useState('');
+  const [orderDetails, setOrderDetails] = useState<OrderData | null>(null);
+  const [orderDetailsLoading, setOrderDetailsLoading] = useState(false);
+  const [orderDetailsError, setOrderDetailsError] = useState('');
   const [activeSection, setActiveSection] = useState<'orders' | 'catalogue'>('orders');
   const [catalogue, setCatalogue] = useState<DatabasePart[]>([]);
   const [catalogueCount, setCatalogueCount] = useState<number | null>(null);
@@ -128,6 +132,7 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const requestId = useRef(0);
   const orderRequestId = useRef(0);
+  const orderDetailsRequestId = useRef(0);
   const catalogueLoaded = useRef(false);
   const catalogueRequestInFlight = useRef(false);
 
@@ -184,6 +189,34 @@ export default function DashboardPage() {
     }
   }
 
+  async function openOrderDetails(orderNumber: string) {
+    const currentRequest = ++orderDetailsRequestId.current;
+    setOrderDetailsNumber(orderNumber);
+    setOrderDetailsOpen(true);
+    setOrderDetails(null);
+    setOrderDetailsError('');
+    setOrderDetailsLoading(true);
+    try {
+      const response = await adminService.getOrderDetails(orderNumber);
+      if (currentRequest === orderDetailsRequestId.current) setOrderDetails(response.data.order);
+    } catch (cause) {
+      if (currentRequest === orderDetailsRequestId.current) {
+        setOrderDetailsError(cause instanceof Error ? cause.message : 'Unable to load order details.');
+      }
+    } finally {
+      if (currentRequest === orderDetailsRequestId.current) setOrderDetailsLoading(false);
+    }
+  }
+
+  function closeOrderDetails() {
+    orderDetailsRequestId.current += 1;
+    setOrderDetailsOpen(false);
+    setOrderDetailsNumber('');
+    setOrderDetails(null);
+    setOrderDetailsError('');
+    setOrderDetailsLoading(false);
+  }
+
   async function handleRefreshWorkspace() {
     if (isRefreshing) return;
     setIsRefreshing(true);
@@ -201,14 +234,6 @@ export default function DashboardPage() {
     } finally {
       setIsRefreshing(false);
     }
-  }
-
-  function handleQuickStatusFilter(status: AdminOrderStatus | '') {
-    const nextStatus = orderFilters.status === status ? '' : status;
-    const nextFilters: AdminOrderFilters = { ...orderFilters, status: nextStatus };
-    setOrderFilters(nextFilters);
-    setActiveSection('orders');
-    void loadOrders(1, nextFilters);
   }
 
   function handleSignOut() {
@@ -271,10 +296,25 @@ export default function DashboardPage() {
     return () => window.removeEventListener(AUTH_CHANGE_EVENT, handleSessionChange);
   }, [verifyAccess]);
 
+  useEffect(() => {
+    if (!orderDetailsOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      orderDetailsRequestId.current += 1;
+      setOrderDetailsOpen(false);
+      setOrderDetailsNumber('');
+      setOrderDetails(null);
+      setOrderDetailsError('');
+      setOrderDetailsLoading(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [orderDetailsOpen]);
+
   if (access === 'loading') {
     return (
       <main className="min-h-screen bg-[#f5f5f4]">
-        <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[272px] lg:flex-col lg:bg-[#4C4D51] lg:p-6">
+        <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[272px] lg:flex-col lg:bg-[#252629] lg:p-6">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-white/10 animate-pulse" />
             <div className="space-y-2">
@@ -318,7 +358,7 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f5f5f4] px-4 py-12">
         <section className="w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-xl">
-          <div className="bg-[#4C4D51] px-6 py-5 text-white">
+          <div className="bg-[#252629] px-6 py-5 text-white">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#facc15] text-base font-black text-[#2b2c2f]">
                 A
@@ -364,7 +404,7 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f5f5f4] px-4 py-12">
         <section className="w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-xl">
-          <div className="bg-[#4C4D51] px-6 py-5 text-white">
+          <div className="bg-[#252629] px-6 py-5 text-white">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#facc15] text-base font-black text-[#2b2c2f]">
                 A
@@ -387,7 +427,7 @@ export default function DashboardPage() {
             </p>
             <Link
               href="/"
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#4C4D51] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#3f4044]"
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#252629] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#17181b]"
             >
               Return to store
             </Link>
@@ -400,65 +440,17 @@ export default function DashboardPage() {
   if (!overview) return null;
 
   const metrics = overview.metrics;
-  const activeOrdersCount = Math.max(0, metrics.totalOrders - metrics.cancelledOrders);
-  const averageOrderValue =
-    activeOrdersCount > 0 ? metrics.orderValueExcludingCancelled / activeOrdersCount : 0;
-  const deliveryRate =
-    activeOrdersCount > 0 ? Math.round((metrics.deliveredOrders / activeOrdersCount) * 100) : 0;
 
   const hasActiveFilters = Boolean(
     orderFilters.search?.trim() || orderFilters.status || orderFilters.from || orderFilters.to
   );
 
-  const kpiCards = [
-    {
-      label: 'Total Orders',
-      value: metrics.totalOrders.toLocaleString(),
-      sublabel: `${activeOrdersCount.toLocaleString()} active · ${metrics.cancelledOrders.toLocaleString()} cancelled`,
-      icon: <IconOrders className="h-5 w-5" />,
-      iconStyle: 'bg-[#4C4D51] text-[#facc15]',
-      accentBar: 'from-[#4C4D51] to-[#68696e]',
-    },
-    {
-      label: 'Needs Attention',
-      value: metrics.ordersNeedingProcessing.toLocaleString(),
-      sublabel: `${metrics.confirmedOrders.toLocaleString()} confirmed · ${metrics.processingOrders.toLocaleString()} processing`,
-      icon: <IconClockAlert className="h-5 w-5" />,
-      iconStyle: 'bg-amber-100 text-[#8a6500] ring-1 ring-amber-300/70',
-      accentBar: 'from-[#facc15] to-[#eab308]',
-    },
-    {
-      label: 'Delivered Orders',
-      value: metrics.deliveredOrders.toLocaleString(),
-      sublabel: activeOrdersCount > 0 ? `${deliveryRate}% fulfillment completion rate` : 'Successfully completed orders',
-      icon: <IconCheckCircle className="h-5 w-5" />,
-      iconStyle: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
-      accentBar: 'from-emerald-500 to-emerald-400',
-    },
-    {
-      label: 'Order Value',
-      value: formatCurrency(metrics.orderValueExcludingCancelled),
-      sublabel: activeOrdersCount > 0 ? `Avg. ${formatCurrency(averageOrderValue)} per active order` : 'Excludes cancelled orders',
-      icon: <IconDollar className="h-5 w-5" />,
-      iconStyle: 'bg-[#facc15] text-neutral-950 shadow-sm shadow-amber-200/80',
-      accentBar: 'from-[#eab308] to-[#facc15]',
-    },
-  ];
-
-  const pipelineSegments: { status: AdminOrderStatus; count: number }[] = [
-    { status: 'confirmed', count: metrics.confirmedOrders },
-    { status: 'processing', count: metrics.processingOrders },
-    { status: 'shipped', count: metrics.shippedOrders },
-    { status: 'delivered', count: metrics.deliveredOrders },
-    { status: 'cancelled', count: metrics.cancelledOrders },
-  ];
-
   const userInitials = getInitials(user?.fullName || 'Admin');
 
   return (
-    <main className="min-h-screen bg-[#f5f5f4] text-neutral-900">
-      {/* Desktop Graphite Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col border-r border-white/15 bg-[#4C4D51] text-white lg:flex">
+    <main className="min-h-screen bg-[#f7f7f5] text-neutral-900">
+      {/* Desktop charcoal sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col border-r border-white/10 bg-[#252629] text-white lg:flex">
         <div className="relative flex h-[76px] items-center justify-between border-b border-white/15 px-5">
           <Link
             href="/"
@@ -550,7 +542,7 @@ export default function DashboardPage() {
       {/* Main Content Shell */}
       <div className="lg:ml-[272px]">
         {/* Mobile & Tablet Graphite Top Navigation */}
-        <div className="border-b border-white/15 bg-[#4C4D51] px-4 py-3.5 text-white lg:hidden">
+        <div className="border-b border-white/10 bg-[#252629] px-4 py-3.5 text-white lg:hidden">
           <div className="flex items-center justify-between gap-3">
             <Link
               href="/"
@@ -654,215 +646,10 @@ export default function DashboardPage() {
 
         {/* Main Workspace Container */}
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-8 xl:px-10">
-          {/* Executive Hero Banner */}
-          <motion.section
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.4, ease: EASE_CURVE }}
-            className="relative overflow-hidden rounded-3xl bg-[#4C4D51] px-6 py-6 text-white shadow-lg sm:px-8 sm:py-7"
-          >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-[0.09]"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.65) 1px, transparent 0)',
-                backgroundSize: '22px 22px',
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#facc15]/20 blur-3xl"
-            />
-            <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#facc15]">
-                  <span className="h-1.5 w-6 rounded-full bg-[#facc15]" />
-                  Store Command Center
-                </div>
-                <h1 className="mt-2.5 text-2xl font-black tracking-tight text-white sm:text-3xl">
-                  Welcome back{user?.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}
-                </h1>
-                <p className="mt-1.5 text-sm leading-6 text-white/80">
-                  Track order fulfillment, inspect revenue totals, and keep your engine &amp; transmission catalogue accurate.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="inline-flex rounded-xl border border-white/15 bg-black/15 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('orders')}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
-                      activeSection === 'orders'
-                        ? 'bg-[#facc15] text-[#2b2c2f] shadow-sm'
-                        : 'text-white/80 hover:text-white'
-                    }`}
-                  >
-                    <IconOrders className="h-3.5 w-3.5" />
-                    Orders
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void showCatalogue()}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
-                      activeSection === 'catalogue'
-                        ? 'bg-[#facc15] text-[#2b2c2f] shadow-sm'
-                        : 'text-white/80 hover:text-white'
-                    }`}
-                  >
-                    <IconCatalogue className="h-3.5 w-3.5" />
-                    Catalogue
-                  </button>
-                </div>
-
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:border-[#facc15]/60 hover:bg-white/15 lg:hidden"
-                >
-                  Storefront
-                  <IconExternalLink className="h-3.5 w-3.5 text-[#facc15]" />
-                </Link>
-              </div>
-            </div>
-          </motion.section>
-
-          {/* KPI Metric Cards */}
-          <section
-            aria-label="Store overview metrics"
-            className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-          >
-            {kpiCards.map((card, index) => (
-              <motion.article
-                key={card.label}
-                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.35,
-                  delay: reduceMotion ? 0 : index * 0.05,
-                  ease: EASE_CURVE,
-                }}
-                className="group relative overflow-hidden rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-md"
-              >
-                <div
-                  aria-hidden="true"
-                  className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${card.accentBar}`}
-                />
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-neutral-500">
-                      {card.label}
-                    </p>
-                    <p className="mt-3 text-3xl font-black tracking-tight text-neutral-950 tabular-nums">
-                      {card.value}
-                    </p>
-                  </div>
-                  <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${card.iconStyle}`}
-                    aria-hidden="true"
-                  >
-                    {card.icon}
-                  </span>
-                </div>
-                <p className="mt-4 border-t border-neutral-100 pt-3 text-xs font-medium text-neutral-500">
-                  {card.sublabel}
-                </p>
-              </motion.article>
-            ))}
-          </section>
-
-          {/* Interactive Order Fulfillment Pipeline Breakdown */}
-          <motion.section
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.16, ease: EASE_CURVE }}
-            aria-label="Order fulfillment breakdown"
-            className="mt-5 rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-sm sm:p-6"
-          >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-sm font-black tracking-tight text-neutral-950">
-                  Order Fulfillment Pipeline
-                </h2>
-                <p className="mt-0.5 text-xs text-neutral-500">
-                  Distribution across all {metrics.totalOrders.toLocaleString()} orders — click any stage to filter the orders table.
-                </p>
-              </div>
-              {orderFilters.status && (
-                <button
-                  type="button"
-                  onClick={() => handleQuickStatusFilter('')}
-                  className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:bg-neutral-100"
-                >
-                  Showing: <span className="capitalize text-neutral-950">{orderFilters.status}</span> ×
-                </button>
-              )}
-            </div>
-
-            {/* Segmented Progress Bar */}
-            <div
-              className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-neutral-100"
-              role="img"
-              aria-label="Order status distribution bar"
-            >
-              {metrics.totalOrders > 0 ? (
-                pipelineSegments.map((segment) => {
-                  const pct = (segment.count / metrics.totalOrders) * 100;
-                  if (pct <= 0) return null;
-                  return (
-                    <div
-                      key={segment.status}
-                      style={{ width: `${pct}%` }}
-                      title={`${STATUS_META[segment.status].label}: ${segment.count}`}
-                      className={`${STATUS_META[segment.status].bar} transition-all duration-500 first:rounded-l-full last:rounded-r-full`}
-                    />
-                  );
-                })
-              ) : (
-                <div className="h-full w-full bg-neutral-200" />
-              )}
-            </div>
-
-            {/* Clickable Status Breakdown Chips */}
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              {pipelineSegments.map((segment) => {
-                const meta = STATUS_META[segment.status];
-                const isSelected = activeSection === 'orders' && orderFilters.status === segment.status;
-                const share =
-                  metrics.totalOrders > 0
-                    ? Math.round((segment.count / metrics.totalOrders) * 100)
-                    : 0;
-                return (
-                  <button
-                    key={segment.status}
-                    type="button"
-                    onClick={() => handleQuickStatusFilter(segment.status)}
-                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
-                      isSelected
-                        ? `${meta.activePill} shadow-sm`
-                        : 'border-neutral-200/80 bg-neutral-50/70 text-neutral-700 hover:border-neutral-300 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} />
-                      <span className="truncate text-xs font-bold">{meta.label}</span>
-                    </div>
-                    <div className="ml-2 flex shrink-0 items-baseline gap-1.5 tabular-nums">
-                      <span className="text-sm font-black text-neutral-950">
-                        {segment.count.toLocaleString()}
-                      </span>
-                      <span className="text-[10px] font-semibold text-neutral-400">{share}%</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </motion.section>
-
           {/* Primary Workspace Panel (Orders or Catalogue) */}
           {activeSection === 'orders' ? (
             <section
-              className="mt-6 overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm"
+              className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm"
               aria-labelledby="recent-orders-heading"
             >
               <header className="border-b border-neutral-200/80 bg-neutral-50/70 px-5 py-5 sm:px-6">
@@ -870,16 +657,10 @@ export default function DashboardPage() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="h-1.5 w-4 rounded-full bg-[#eab308]" />
-                      <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8a6500]">
+                      <p id="recent-orders-heading" className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8a6500]">
                         Order Management
                       </p>
                     </div>
-                    <h2
-                      id="recent-orders-heading"
-                      className="mt-1 text-xl font-black tracking-tight text-neutral-950"
-                    >
-                      Customer Orders
-                    </h2>
                   </div>
 
                   <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-700 shadow-sm tabular-nums">
@@ -914,7 +695,7 @@ export default function DashboardPage() {
                           setOrderFilters((current) => ({ ...current, search: event.target.value }))
                         }
                         placeholder="Order #, customer name, or email"
-                        className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-3.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
+                        className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-3.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#252629] focus:ring-4 focus:ring-[#facc15]/25"
                       />
                     </div>
                   </label>
@@ -929,7 +710,7 @@ export default function DashboardPage() {
                           status: event.target.value as AdminOrderStatus | '',
                         }))
                       }
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#252629] focus:ring-4 focus:ring-[#facc15]/25"
                     >
                       <option value="">All statuses</option>
                       <option value="confirmed">Confirmed</option>
@@ -948,7 +729,7 @@ export default function DashboardPage() {
                       onChange={(event) =>
                         setOrderFilters((current) => ({ ...current, from: event.target.value }))
                       }
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#252629] focus:ring-4 focus:ring-[#facc15]/25"
                     />
                   </label>
 
@@ -960,7 +741,7 @@ export default function DashboardPage() {
                       onChange={(event) =>
                         setOrderFilters((current) => ({ ...current, to: event.target.value }))
                       }
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#252629] focus:ring-4 focus:ring-[#facc15]/25"
                     />
                   </label>
 
@@ -968,7 +749,7 @@ export default function DashboardPage() {
                     <button
                       type="submit"
                       disabled={ordersLoading}
-                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#4C4D51] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#3f4044] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 xl:flex-none"
+                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#252629] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#17181b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 xl:flex-none"
                     >
                       {ordersLoading && (
                         <span
@@ -1010,7 +791,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => void loadOrders(orderPage)}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4C4D51] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#3f4044]"
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#252629] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#17181b]"
                   >
                     <IconRefresh className="h-3.5 w-3.5" />
                     Try again
@@ -1076,7 +857,16 @@ export default function DashboardPage() {
                       {orders.map((order) => (
                         <tr
                           key={order.orderNumber}
-                          className="group transition-colors hover:bg-amber-50/40"
+                          tabIndex={0}
+                          aria-label={`View order ${order.orderNumber} details`}
+                          onClick={() => void openOrderDetails(order.orderNumber)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              void openOrderDetails(order.orderNumber);
+                            }
+                          }}
+                          className="group cursor-pointer transition-colors hover:bg-amber-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#eab308]"
                         >
                           <td className="whitespace-nowrap px-6 py-4">
                             <span className="inline-flex items-center rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 font-mono text-xs font-bold text-neutral-900 group-hover:border-amber-300 group-hover:bg-white">
@@ -1087,7 +877,7 @@ export default function DashboardPage() {
                             <div className="flex items-center gap-3">
                               <span
                                 aria-hidden="true"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#4C4D51] text-xs font-black text-[#facc15]"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#252629] text-xs font-black text-[#facc15]"
                               >
                                 {getInitials(order.customerName)}
                               </span>
@@ -1218,7 +1008,7 @@ export default function DashboardPage() {
                       catalogueLoaded.current = false;
                       void showCatalogue();
                     }}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4C4D51] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#3f4044]"
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#252629] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#17181b]"
                   >
                     <IconRefresh className="h-3.5 w-3.5" />
                     Try again
@@ -1333,7 +1123,7 @@ export default function DashboardPage() {
                                   setPartFormOpen(true);
                                 }}
                                 aria-label={`Edit ${part.part}`}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-neutral-800 transition hover:border-[#4C4D51] hover:bg-[#4C4D51] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-neutral-800 transition hover:border-[#252629] hover:bg-[#252629] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
                               >
                                 <IconEdit className="h-3.5 w-3.5" />
                                 Edit
@@ -1390,6 +1180,183 @@ export default function DashboardPage() {
             onClose={() => setPartFormOpen(false)}
             onSaved={handlePartSaved}
           />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {orderDetailsOpen && (
+          <motion.div
+            key="admin-order-details"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[90] flex items-end justify-center bg-neutral-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeOrderDetails();
+            }}
+          >
+            <motion.section
+              initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.99 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE_CURVE }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="admin-order-details-title"
+              className="relative flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-2xl border border-neutral-200 bg-white shadow-2xl sm:rounded-2xl"
+            >
+              <header className="flex items-start justify-between gap-4 border-b border-white/10 bg-[#252629] px-5 py-4 text-white sm:items-center sm:px-7 sm:py-5">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#facc15]">Order details</p>
+                  <h2 id="admin-order-details-title" className="mt-1 truncate text-xl font-black tracking-tight text-white sm:text-2xl">
+                    {orderDetails?.orderNumber || orderDetailsNumber || 'Loading order'}
+                  </h2>
+                  {orderDetails && <p className="mt-1 text-xs text-white/65">Placed {formatDate(orderDetails.createdAt)}</p>}
+                </div>
+                {orderDetails && (
+                  <div className="ml-auto hidden items-center gap-4 sm:flex">
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <OrderStatusBadge status={orderDetails.status} />
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ring-inset ${orderDetails.paymentStatus === 'paid' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : orderDetails.paymentStatus === 'failed' ? 'bg-red-50 text-red-700 ring-red-600/20' : 'bg-amber-50 text-amber-800 ring-amber-600/20'}`}>
+                        Payment {orderDetails.paymentStatus}
+                      </span>
+                    </div>
+                    <div className="border-l border-white/15 pl-4 text-right">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-white/60">Order total</p>
+                      <p className="mt-0.5 text-lg font-black text-[#facc15]">{formatCurrency(orderDetails.summary.grandTotal)}</p>
+                    </div>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={closeOrderDetails}
+                  aria-label="Close order details"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-5 w-5"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                </button>
+              </header>
+
+              <div className="min-h-0 flex-1 overflow-y-auto bg-[#f7f7f5] p-4 sm:p-6 lg:p-7">
+                {orderDetailsLoading ? (
+                  <div role="status" className="space-y-4 py-8">
+                    <div className="h-20 animate-pulse rounded-xl bg-neutral-100" />
+                    <div className="grid gap-4 md:grid-cols-2"><div className="h-44 animate-pulse rounded-xl bg-neutral-100" /><div className="h-44 animate-pulse rounded-xl bg-neutral-100" /></div>
+                    <span className="sr-only">Loading order details</span>
+                  </div>
+                ) : orderDetailsError ? (
+                  <div className="py-12 text-center">
+                    <p role="alert" className="text-sm font-semibold text-red-700">{orderDetailsError}</p>
+                    <button type="button" onClick={() => void openOrderDetails(orderDetailsNumber)} className="mt-3 rounded-lg bg-[#facc15] px-4 py-2 text-xs font-extrabold text-neutral-950 hover:bg-[#eab308]">Try again</button>
+                  </div>
+                ) : orderDetails ? (
+                  <div className="space-y-5">
+                    <div className="flex flex-wrap items-center gap-2 sm:hidden">
+                      <OrderStatusBadge status={orderDetails.status} />
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ring-inset ${orderDetails.paymentStatus === 'paid' ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : orderDetails.paymentStatus === 'failed' ? 'bg-red-50 text-red-700 ring-red-600/20' : 'bg-amber-50 text-amber-800 ring-amber-600/20'}`}>
+                        Payment {orderDetails.paymentStatus}
+                      </span>
+                      <span className="ml-auto text-sm font-black text-neutral-950">{formatCurrency(orderDetails.summary.grandTotal)}</span>
+                    </div>
+
+                    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.9fr)]">
+                      <div className="space-y-5">
+                        <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+                          <header className="flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3.5 sm:px-5">
+                            <h3 className="text-sm font-extrabold text-neutral-900">Order items</h3>
+                            <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[10px] font-bold text-neutral-600">{orderDetails.summary.totalQuantity} {orderDetails.summary.totalQuantity === 1 ? 'item' : 'items'}</span>
+                          </header>
+                          <div className="divide-y divide-neutral-100">
+                            {orderDetails.items.map((item, index) => (
+                              <article key={`${item.partId}-${index}`} className="p-4 sm:px-5">
+                                <div className="flex items-start justify-between gap-4">
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-bold text-neutral-900">{item.part}</p>
+                                    <p className="mt-1 text-xs text-neutral-600">{[item.year, item.make, item.model].filter(Boolean).join(' ') || item.category || 'Auto part'}</p>
+                                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-neutral-500">
+                                      <span>SKU <span className="font-semibold text-neutral-700">{item.sku || '—'}</span></span>
+                                      <span>Qty <span className="font-semibold text-neutral-700">{item.quantity}</span></span>
+                                      {item.warrantyPlan && <span className="capitalize">{item.warrantyPlan.replaceAll('_', ' ')}</span>}
+                                    </div>
+                                    {item.vin && <p className="mt-2 text-[11px] text-neutral-500">VIN: <span className="font-semibold text-neutral-700">{item.vin}</span></p>}
+                                  </div>
+                                  <div className="shrink-0 text-right">
+                                    <p className="text-sm font-extrabold text-neutral-950">{formatCurrency(item.lineSubtotal)}</p>
+                                    <p className="mt-1 text-[11px] text-neutral-500">{formatCurrency(item.price)} each</p>
+                                  </div>
+                                </div>
+                              </article>
+                            ))}
+                          </div>
+                        </section>
+
+                        <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+                          <h3 className="text-sm font-extrabold text-neutral-900">Order summary</h3>
+                          <dl className="mt-3 space-y-2 text-xs">
+                            <div className="flex justify-between gap-3 text-neutral-600"><dt>Parts subtotal</dt><dd>{formatCurrency(orderDetails.summary.partsSubtotal)}</dd></div>
+                            <div className="flex justify-between gap-3 text-neutral-600"><dt>Warranty</dt><dd>{formatCurrency(orderDetails.summary.warrantyTotal)}</dd></div>
+                            {orderDetails.summary.premiumLaborWarrantyCost > 0 && <div className="flex justify-between gap-3 text-neutral-600"><dt>Premium labor warranty</dt><dd>{formatCurrency(orderDetails.summary.premiumLaborWarrantyCost)}</dd></div>}
+                            {orderDetails.summary.coreChargeTotal > 0 && <div className="flex justify-between gap-3 text-neutral-600"><dt>Core deposit</dt><dd>{formatCurrency(orderDetails.summary.coreChargeTotal)}</dd></div>}
+                            {orderDetails.summary.liftgateCost > 0 && <div className="flex justify-between gap-3 text-neutral-600"><dt>Liftgate delivery</dt><dd>{formatCurrency(orderDetails.summary.liftgateCost)}</dd></div>}
+                            <div className="flex justify-between gap-3 text-neutral-600"><dt>Shipping</dt><dd>{orderDetails.summary.shippingCost === 0 ? 'Free' : formatCurrency(orderDetails.summary.shippingCost)}</dd></div>
+                            <div className="mt-3 flex justify-between gap-3 rounded-xl bg-neutral-950 px-3.5 py-3 text-sm font-black text-white"><dt>Total due</dt><dd className="text-[#facc15]">{formatCurrency(orderDetails.summary.grandTotal)}</dd></div>
+                          </dl>
+                        </section>
+                      </div>
+
+                      <div className="space-y-5">
+                        <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+                          <h3 className="text-sm font-extrabold text-neutral-900">Customer</h3>
+                          <p className="mt-3 text-sm font-bold text-neutral-900">{orderDetails.customer.firstName} {orderDetails.customer.lastName}</p>
+                          {orderDetails.customer.companyName && <p className="mt-1 text-xs text-neutral-600">{orderDetails.customer.companyName}</p>}
+                          <a className="mt-2 block break-all text-xs text-neutral-700 underline decoration-neutral-300 underline-offset-2" href={`mailto:${orderDetails.customer.email}`}>{orderDetails.customer.email}</a>
+                          <a className="mt-1 block text-xs text-neutral-700 underline decoration-neutral-300 underline-offset-2" href={`tel:${orderDetails.customer.phone}`}>{orderDetails.customer.phone}</a>
+                          {orderDetails.customer.orderNotes && <p className="mt-3 rounded-lg bg-neutral-50 p-3 text-xs leading-5 text-neutral-600">{orderDetails.customer.orderNotes}</p>}
+                        </section>
+
+                        <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+                          <h3 className="text-sm font-extrabold text-neutral-900">Shipping address</h3>
+                          <div className="mt-3 space-y-1 text-xs leading-5 text-neutral-600">
+                            <p className="font-bold text-neutral-900">{orderDetails.shippingAddress.firstName} {orderDetails.shippingAddress.lastName}{orderDetails.shippingAddress.companyName ? ` · ${orderDetails.shippingAddress.companyName}` : ''}</p>
+                            <p>{orderDetails.shippingAddress.addressLine1}</p>
+                            {orderDetails.shippingAddress.addressLine2 && <p>{orderDetails.shippingAddress.addressLine2}</p>}
+                            <p>{orderDetails.shippingAddress.city}, {orderDetails.shippingAddress.state} {orderDetails.shippingAddress.postalCode}</p>
+                            <p>{orderDetails.shippingAddress.country}</p>
+                            <p>{orderDetails.shippingAddress.phone}</p>
+                          </div>
+                          <p className="mt-3 border-t border-neutral-100 pt-3 text-[11px] text-neutral-500">{orderDetails.shippingType} delivery{orderDetails.liftgateRequired ? ' · Liftgate required' : ''}</p>
+                        </section>
+
+                        {!orderDetails.billingSameAsShipping && (
+                          <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+                            <h3 className="text-sm font-extrabold text-neutral-900">Billing address</h3>
+                            <div className="mt-3 space-y-1 text-xs leading-5 text-neutral-600">
+                              <p className="font-bold text-neutral-900">{orderDetails.billingAddress.firstName} {orderDetails.billingAddress.lastName}</p>
+                              <p>{orderDetails.billingAddress.addressLine1}</p>
+                              {orderDetails.billingAddress.addressLine2 && <p>{orderDetails.billingAddress.addressLine2}</p>}
+                              <p>{orderDetails.billingAddress.city}, {orderDetails.billingAddress.state} {orderDetails.billingAddress.postalCode}</p>
+                              <p>{orderDetails.billingAddress.country}</p>
+                            </div>
+                          </section>
+                        )}
+
+                        <section className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5">
+                          <h3 className="text-sm font-extrabold text-neutral-900">Payment</h3>
+                          <dl className="mt-3 space-y-2 text-xs">
+                            <div className="flex justify-between gap-3"><dt className="text-neutral-500">Method</dt><dd className="font-semibold capitalize text-neutral-800">{orderDetails.paymentMethod}</dd></div>
+                            <div className="flex justify-between gap-3"><dt className="text-neutral-500">Status</dt><dd className="font-semibold capitalize text-neutral-800">{orderDetails.paymentStatus}</dd></div>
+                            {orderDetails.paymentDetails?.cardBrand && orderDetails.paymentDetails.cardLast4 && <div className="flex justify-between gap-3"><dt className="text-neutral-500">Card</dt><dd className="font-semibold text-neutral-800">{orderDetails.paymentDetails.cardBrand} ending {orderDetails.paymentDetails.cardLast4}</dd></div>}
+                            {orderDetails.paymentDetails?.poNumber && <div className="flex justify-between gap-3"><dt className="text-neutral-500">PO number</dt><dd className="font-semibold text-neutral-800">{orderDetails.paymentDetails.poNumber}</dd></div>}
+                            {orderDetails.paymentDetails?.paidAt && <div className="flex justify-between gap-3"><dt className="text-neutral-500">Paid at</dt><dd className="font-semibold text-neutral-800">{formatDate(orderDetails.paymentDetails.paidAt)}</dd></div>}
+                          </dl>
+                        </section>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </motion.section>
+          </motion.div>
         )}
       </AnimatePresence>
     </main>

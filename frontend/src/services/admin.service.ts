@@ -1,5 +1,5 @@
 import { apiFetcher } from '@/lib/api';
-import type { AdminOrderFilters, AdminOrdersResponse, AdminOverview, AdminPartPayload, ApiResponse, DatabasePart } from '@/types';
+import type { AdminOrderFilters, AdminOrdersResponse, AdminOverview, AdminPartPayload, ApiResponse, DatabasePart, OrderData } from '@/types';
 import { authService } from './auth.service';
 
 export const adminService = {
@@ -24,6 +24,18 @@ export const adminService = {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       cache: 'no-store',
     });
+  },
+
+  getOrderDetails(orderNumber: string): Promise<ApiResponse<{ order: OrderData }>> {
+    const token = authService.getToken();
+    return apiFetcher<ApiResponse<{ order: OrderData }>>(
+      `/admin/orders/${encodeURIComponent(orderNumber)}`,
+      {
+        method: 'GET',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        cache: 'no-store',
+      }
+    );
   },
 
   createPart(payload: AdminPartPayload): Promise<ApiResponse<{ part: DatabasePart }>> {

@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { Order, OrderStatus } from '../models/Order.model';
 import { ApiResponse } from '../utils/ApiResponse';
+import { serializeOrder } from './order.controller';
 
 const ORDER_STATUSES = ['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as const;
 const DEFAULT_ORDER_PAGE_SIZE = 20;
@@ -135,6 +136,33 @@ export const getAdminOrders = async (req: Request, res: Response, next: NextFunc
         hasNextPage: page * requestedLimit < total,
       },
     }, 'Orders loaded.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getAdminOrderDetails = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const orderNumber = typeof req.params.orderNumber === 'string'
+      ? req.params.orderNumber.trim().toUpperCase()
+      : '';
+    if (!orderNumber || orderNumber.length > 40) {
+      ApiResponse.error(res, 'A valid order number is required.', 400);
+      return;
+    }
+
+    const order = await Order.findOne({ orderNumber });
+    if (!order) {
+      ApiResponse.error(res, 'Order not found.', 404);
+      return;
+    }
+
+    res.set('Cache-Control', 'private, no-store');
+    ApiResponse.success(res, { order: serializeOrder(order) }, 'Order details loaded.');
   } catch (error) {
     next(error);
   }
