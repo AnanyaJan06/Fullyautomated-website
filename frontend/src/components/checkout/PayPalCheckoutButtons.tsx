@@ -7,8 +7,6 @@ import {
   type PayPalCheckoutPayload,
 } from '@/services/paypal.service';
 import {
-  IconCheck,
-  IconLock,
   IconSpinner,
 } from '@/components/order/OrderCheckoutUI';
 import type { CartData, OrderData } from '@/types';
@@ -346,17 +344,6 @@ PAYPAL_CURRENCY=USD`}
         <div ref={containerRef} className="min-h-[54px]" />
       </div>
 
-      {/* Security Footer */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/80 pt-3 text-[11px] text-neutral-500">
-        <span className="inline-flex items-center gap-1.5">
-          <IconLock className="h-3.5 w-3.5 text-emerald-600" />
-          Server-verified PayPal Orders v2 capture
-        </span>
-        <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-          <IconCheck className="h-3.5 w-3.5" />
-          Order confirmed only after COMPLETED capture
-        </span>
-      </div>
     </div>
   );
 }
