@@ -205,7 +205,15 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-neutral-500">
           <Link href="/" className="transition hover:text-neutral-900">Home</Link>
           <span aria-hidden="true">/</span>
-          <span className="font-semibold text-neutral-800">{pageTitle}</span>
+          {checkoutStarted ? (
+            <>
+              <span className="text-neutral-600">Shopping Cart</span>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" className="font-semibold text-neutral-800">Checkout</span>
+            </>
+          ) : (
+            <span aria-current="page" className="font-semibold text-neutral-800">{pageTitle}</span>
+          )}
         </nav>
         <div className="relative mt-3 flex flex-wrap items-center gap-5">
           <div className="flex items-center gap-3">
