@@ -1177,6 +1177,151 @@ export function CheckoutPageClient({
               </Link>
             </div>
           </motion.div>
+        ) : paymentOnly ? (
+          <form onSubmit={handlePlaceOrder} noValidate className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-6 pb-12 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-8">
+              <section aria-labelledby="payment-order-details" className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-neutral-100 bg-neutral-50/70 px-5 py-4 sm:px-7">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8a6b00]">Automobilic order</p>
+                    <h2 id="payment-order-details" className="mt-1 text-lg font-black tracking-tight text-neutral-950">Order summary</h2>
+                  </div>
+                  <span className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-bold text-neutral-700">
+                    {summary.totalQuantity} {summary.totalQuantity === 1 ? 'item' : 'items'}
+                  </span>
+                </div>
+                <ul className="divide-y divide-neutral-100 px-5 sm:px-7">
+                  {items.map((item) => (
+                    <li key={item.partId} className="flex items-center gap-4 py-4">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
+                        {item.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.image} alt={item.part} className="h-full w-full object-cover" />
+                        ) : (
+                          <span className="text-xs font-black text-neutral-400">PART</span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-bold leading-snug text-neutral-900">{item.part}</h3>
+                        <p className="mt-1 text-xs text-neutral-500">SKU {item.sku} · Quantity {item.quantity}</p>
+                        {item.vin && <p className="mt-1 truncate text-xs font-medium text-emerald-700">Vehicle VIN: {item.vin}</p>}
+                      </div>
+                      <p className="shrink-0 text-sm font-extrabold tabular-nums text-neutral-950">${item.lineSubtotal.toFixed(2)}</p>
+                    </li>
+                  ))}
+                </ul>
+                <dl className="space-y-3 border-t border-neutral-100 bg-neutral-50/50 px-5 py-5 text-sm sm:px-7">
+                  <div className="flex justify-between gap-4 text-neutral-600"><dt>Parts Subtotal ({summary.totalQuantity} items)</dt><dd className="font-bold tabular-nums text-neutral-950"><AnimatedPrice value={summary.partsSubtotal} /></dd></div>
+                  <div className="flex justify-between gap-4 text-neutral-600"><dt>Core Deposit / Exchange Fee</dt><dd className="font-bold tabular-nums text-emerald-700">$0.00 (Waived)</dd></div>
+                  <div className="flex justify-between gap-4 text-neutral-600"><dt>Premium Labor Warranty</dt><dd className="font-bold tabular-nums text-neutral-950"><AnimatedPrice value={summary.premiumLaborWarrantyCost} /></dd></div>
+                  <div className="flex justify-between gap-4 text-neutral-600"><dt>Liftgate Delivery</dt><dd className="font-bold tabular-nums text-neutral-950"><AnimatedPrice value={summary.liftgateCost} /></dd></div>
+                  <div className="flex justify-between gap-4 text-neutral-600"><dt className="inline-flex items-center gap-2"><IconTruck className="h-4 w-4 text-neutral-400" /> Freight ({cart?.shippingType === 'residential' ? 'Residential' : 'Commercial'})</dt><dd className="font-bold tabular-nums text-neutral-950">{summary.shippingCost === 0 ? 'FREE' : <AnimatedPrice value={summary.shippingCost} />}</dd></div>
+                  <div className="mt-1 flex items-center justify-between gap-4 border-t border-neutral-200 pt-4">
+                    <dt className="text-base font-black text-neutral-950">Total Due</dt>
+                    <dd className="text-2xl font-black tabular-nums tracking-tight text-[#8a6b00] sm:text-3xl"><AnimatedPrice value={summary.grandTotal} /></dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section aria-label="PayPal payment options" className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-7">
+                <PayPalCheckoutButtons
+                  disabled={isUpdatingShipping}
+                  validateForm={validateCheckoutForm}
+                  buildPayload={buildNormalizedPayPalPayload}
+                  onOrderConfirmed={handlePayPalOrderConfirmed}
+                  onError={(msg) => setErrorMsg(msg)}
+                  onProcessingChange={setIsSubmitting}
+                />
+                <p className="mt-4 text-center text-xs leading-relaxed text-neutral-500">
+                  By completing your purchase, you agree to our{' '}
+                  <Link href="/terms-and-conditions" className="font-semibold text-neutral-700 underline underline-offset-2">Terms &amp; Conditions</Link>{' '}
+                  and <Link href="/shipping-delivery-policy" className="font-semibold text-neutral-700 underline underline-offset-2">Shipping Policy</Link>.
+                </p>
+              </section>
+            </div>
+
+            <aside aria-label="Customer and delivery details" className="space-y-5 lg:sticky lg:top-6 lg:col-span-4">
+              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex items-center gap-3 border-b border-neutral-100 pb-4">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-50 text-[#8a6b00]"><IconUser className="h-5 w-5" /></span>
+                  <div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-neutral-500">For your receipt and updates</p><h2 className="mt-0.5 text-base font-black text-neutral-950">Customer details</h2></div>
+                </div>
+                <div className="space-y-3.5 pt-4">
+                  <div>
+                    <label htmlFor="payment-customer-email" className="mb-1.5 block text-xs font-bold text-neutral-700">Email <span className="text-[#8a6b00]">*</span></label>
+                    <input id="payment-customer-email" type="email" required autoComplete="email" value={customer.email} onChange={(event) => { updateCustomer('email', event.target.value); updateShipping('email', event.target.value); }} className={`${FIELD_CLASS} ${fieldErrors['customer.email'] || fieldErrors['shipping.email'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                    {(fieldErrors['customer.email'] || fieldErrors['shipping.email']) && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['customer.email'] || fieldErrors['shipping.email']}</p>}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="payment-customer-first" className="mb-1.5 block text-xs font-bold text-neutral-700">First name <span className="text-[#8a6b00]">*</span></label>
+                      <input id="payment-customer-first" type="text" required autoComplete="given-name" value={customer.firstName} onChange={(event) => { updateCustomer('firstName', event.target.value); updateShipping('firstName', event.target.value); }} className={`${FIELD_CLASS} ${fieldErrors['customer.firstName'] || fieldErrors['shipping.firstName'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                      {(fieldErrors['customer.firstName'] || fieldErrors['shipping.firstName']) && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['customer.firstName'] || fieldErrors['shipping.firstName']}</p>}
+                    </div>
+                    <div>
+                      <label htmlFor="payment-customer-last" className="mb-1.5 block text-xs font-bold text-neutral-700">Last name <span className="text-[#8a6b00]">*</span></label>
+                      <input id="payment-customer-last" type="text" required autoComplete="family-name" value={customer.lastName} onChange={(event) => { updateCustomer('lastName', event.target.value); updateShipping('lastName', event.target.value); }} className={`${FIELD_CLASS} ${fieldErrors['customer.lastName'] || fieldErrors['shipping.lastName'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                      {(fieldErrors['customer.lastName'] || fieldErrors['shipping.lastName']) && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['customer.lastName'] || fieldErrors['shipping.lastName']}</p>}
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="payment-customer-phone" className="mb-1.5 block text-xs font-bold text-neutral-700">Phone <span className="text-[#8a6b00]">*</span></label>
+                    <input id="payment-customer-phone" type="tel" required autoComplete="tel" value={customer.phone} onChange={(event) => { updateCustomer('phone', event.target.value); updateShipping('phone', event.target.value); }} className={`${FIELD_CLASS} ${fieldErrors['customer.phone'] || fieldErrors['shipping.phone'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                    {(fieldErrors['customer.phone'] || fieldErrors['shipping.phone']) && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['customer.phone'] || fieldErrors['shipping.phone']}</p>}
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex items-center gap-3 border-b border-neutral-100 pb-4">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-50 text-[#8a6b00]"><IconMapPin className="h-5 w-5" /></span>
+                  <div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-neutral-500">Where your order will arrive</p><h2 className="mt-0.5 text-base font-black text-neutral-950">Delivery details</h2></div>
+                </div>
+                <div className="space-y-3.5 pt-4">
+                  <div>
+                    <label htmlFor="payment-shipping-country" className="mb-1.5 block text-xs font-bold text-neutral-700">Country / Region <span className="text-[#8a6b00]">*</span></label>
+                    <select id="payment-shipping-country" required autoComplete="shipping country-name" value={shippingAddress.country} onChange={(event) => updateShipping('country', event.target.value)} className={`${FIELD_CLASS} ${fieldErrors['shipping.country'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`}>
+                      {COUNTRIES.map((country) => <option key={country} value={country}>{country}</option>)}
+                    </select>
+                    {fieldErrors['shipping.country'] && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['shipping.country']}</p>}
+                  </div>
+                  <div>
+                    <label htmlFor="payment-shipping-address1" className="mb-1.5 block text-xs font-bold text-neutral-700">Address <span className="text-[#8a6b00]">*</span></label>
+                    <input id="payment-shipping-address1" type="text" required autoComplete="shipping address-line1" value={shippingAddress.addressLine1} onChange={(event) => updateShipping('addressLine1', event.target.value)} className={`${FIELD_CLASS} ${fieldErrors['shipping.addressLine1'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                    {fieldErrors['shipping.addressLine1'] && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['shipping.addressLine1']}</p>}
+                  </div>
+                  <div>
+                    <label htmlFor="payment-shipping-address2" className="mb-1.5 block text-xs font-bold text-neutral-700">Apartment, suite, etc. <span className="font-normal text-neutral-400">(optional)</span></label>
+                    <input id="payment-shipping-address2" type="text" autoComplete="shipping address-line2" value={shippingAddress.addressLine2 || ''} onChange={(event) => updateShipping('addressLine2', event.target.value)} className={FIELD_CLASS} />
+                  </div>
+                  <div>
+                    <label htmlFor="payment-shipping-city" className="mb-1.5 block text-xs font-bold text-neutral-700">City <span className="text-[#8a6b00]">*</span></label>
+                    <input id="payment-shipping-city" type="text" required autoComplete="shipping address-level2" value={shippingAddress.city} onChange={(event) => updateShipping('city', event.target.value)} className={`${FIELD_CLASS} ${fieldErrors['shipping.city'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                    {fieldErrors['shipping.city'] && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['shipping.city']}</p>}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="payment-shipping-state" className="mb-1.5 block text-xs font-bold text-neutral-700">Region / State <span className="text-[#8a6b00]">*</span></label>
+                      {shippingAddress.country === 'United States' ? (
+                        <select id="payment-shipping-state" required autoComplete="shipping address-level1" value={shippingAddress.state} onChange={(event) => updateShipping('state', event.target.value)} className={`${FIELD_CLASS} ${fieldErrors['shipping.state'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`}>
+                          <option value="">Select state</option>
+                          {US_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
+                        </select>
+                      ) : (
+                        <input id="payment-shipping-state" type="text" required autoComplete="shipping address-level1" value={shippingAddress.state} onChange={(event) => updateShipping('state', event.target.value)} className={`${FIELD_CLASS} ${fieldErrors['shipping.state'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                      )}
+                      {fieldErrors['shipping.state'] && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['shipping.state']}</p>}
+                    </div>
+                    <div>
+                      <label htmlFor="payment-shipping-postal" className="mb-1.5 block text-xs font-bold text-neutral-700">ZIP / Postal code <span className="text-[#8a6b00]">*</span></label>
+                      <input id="payment-shipping-postal" type="text" required autoComplete="shipping postal-code" value={shippingAddress.postalCode} onChange={(event) => updateShipping('postalCode', event.target.value)} className={`${FIELD_CLASS} ${fieldErrors['shipping.postalCode'] ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : ''}`} />
+                      {fieldErrors['shipping.postalCode'] && <p className="mt-1 text-[11px] font-semibold text-red-600">{fieldErrors['shipping.postalCode']}</p>}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </aside>
+          </form>
         ) : (
           <form
             id={embedded ? 'embedded-checkout-form' : undefined}
@@ -2281,7 +2426,6 @@ export function CheckoutPageClient({
                       className="mt-5"
                     >
                       <PayPalCheckoutButtons
-                        grandTotal={summary.grandTotal}
                         disabled={isUpdatingShipping}
                         validateForm={validateCheckoutForm}
                         buildPayload={buildNormalizedPayPalPayload}

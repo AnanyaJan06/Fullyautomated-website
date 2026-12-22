@@ -9,10 +9,9 @@ import {
 import {
   IconCheck,
   IconLock,
-  IconShield,
   IconSpinner,
 } from '@/components/order/OrderCheckoutUI';
-import type { CartData, OrderData, PayPalConfig } from '@/types';
+import type { CartData, OrderData } from '@/types';
 
 interface PayPalButtonsInstance {
   isEligible?: () => boolean;
@@ -93,7 +92,6 @@ function loadPayPalSdk(clientId: string, currency: string): Promise<PayPalSdkNam
 }
 
 interface PayPalCheckoutButtonsProps {
-  grandTotal: number;
   disabled?: boolean;
   validateForm: () => boolean;
   buildPayload: () => PayPalCheckoutPayload;
@@ -103,7 +101,6 @@ interface PayPalCheckoutButtonsProps {
 }
 
 export function PayPalCheckoutButtons({
-  grandTotal,
   disabled = false,
   validateForm,
   buildPayload,
@@ -112,7 +109,6 @@ export function PayPalCheckoutButtons({
   onProcessingChange,
 }: PayPalCheckoutButtonsProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [config, setConfig] = useState<PayPalConfig | null>(null);
   const [sdkState, setSdkState] = useState<'loading' | 'ready' | 'unconfigured' | 'error'>(
     'loading'
   );
@@ -148,7 +144,6 @@ export function PayPalCheckoutButtons({
       .getConfig()
       .then((cfg) => {
         if (!active) return;
-        setConfig(cfg);
         if (!cfg.configured || !cfg.clientId) {
           setSdkState('unconfigured');
           return;
@@ -280,46 +275,8 @@ export function PayPalCheckoutButtons({
   return (
     <div
       id="paypal-payment-panel"
-      className="rounded-2xl border border-neutral-200/90 bg-neutral-50/80 p-4 sm:p-6"
+      className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 sm:p-5"
     >
-      {/* Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-neutral-200/80 pb-3.5">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#003087] text-sm font-black tracking-tight text-white shadow-sm">
-            P
-          </span>
-          <div>
-            <h3 className="text-xs font-extrabold text-neutral-950 sm:text-sm">
-              PayPal Express &amp; Card Checkout
-            </h3>
-            <p className="text-[11px] text-neutral-500">
-              Pay with your PayPal balance, bank account, Pay Later, or card via PayPal
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {config?.mode === 'sandbox' && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              Sandbox Test Mode
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">
-            <IconShield className="h-3 w-3" />
-            Buyer Protection
-          </span>
-        </div>
-      </div>
-
-      {/* Summary line */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-xs">
-        <span className="font-semibold text-neutral-600">Authorized PayPal Total</span>
-        <span className="text-base font-black tabular-nums text-[#8a6b00]">
-          ${grandTotal.toFixed(2)} {config?.currency || 'USD'}
-        </span>
-      </div>
-
       {/* Status notice (cancel / restart / info) */}
       {statusMessage && (
         <div
