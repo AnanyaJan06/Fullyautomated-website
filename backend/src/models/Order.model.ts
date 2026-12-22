@@ -299,11 +299,8 @@ const OrderSchema = new Schema<IOrder>(
 );
 
 OrderSchema.index({ createdAt: -1 });
-<<<<<<< HEAD
 OrderSchema.index({ 'paymentDetails.paypalOrderId': 1 }, { unique: true, sparse: true });
 OrderSchema.index({ 'paymentDetails.paypalCaptureId': 1 }, { sparse: true });
-=======
 OrderSchema.index({ status: 1, createdAt: -1, _id: -1 });
->>>>>>> 75a432e1fc087ddc4b730d49a23b8e13c6f14c5a
 
 export const Order = mongoose.model<IOrder>('Order', OrderSchema);

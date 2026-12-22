@@ -23,7 +23,6 @@ import {
   IconTruck,
   IconUser,
   LiveCardPreview,
-  OrderHeroBanner,
   SectionCard,
   TEXTAREA_CLASS,
 } from '@/components/order/OrderCheckoutUI';
@@ -254,7 +253,7 @@ function CheckoutSkeleton() {
   );
 }
 
-export function CheckoutPageClient() {
+export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void } = {}) {
   const reduceMotion = useReducedMotion();
   const [cart, setCart] = useState<CartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -656,26 +655,9 @@ export function CheckoutPageClient() {
       }
 
       const result = await orderService.createOrder({
-<<<<<<< HEAD
         ...basePayload,
-=======
-        customer: {
-          firstName: customer.firstName.trim(),
-          lastName: customer.lastName.trim(),
-          email: customer.email.trim().toLowerCase(),
-          phone: customer.phone.trim(),
-          alternatePhone: customer.alternatePhone?.trim() || '',
-          companyName: customer.companyName?.trim() || '',
-          accountType: customer.accountType,
-          orderNotes: customer.orderNotes?.trim() || '',
-        },
-        shippingAddress: normalizedShipping,
-        billingSameAsShipping,
-        billingAddress: normalizedBilling,
-        shippingType: cart.shippingType,
         premiumLaborWarranty: cart.premiumLaborWarranty === true,
         liftgateRequired: cart.liftgateRequired === true,
->>>>>>> 75a432e1fc087ddc4b730d49a23b8e13c6f14c5a
         paymentMethod,
         paymentDetails,
       });
@@ -757,23 +739,7 @@ export function CheckoutPageClient() {
 
   return (
     <main className="min-h-screen bg-neutral-50 pb-20">
-      <OrderHeroBanner
-        badge="Automobilic Secure Checkout"
-        title={confirmedOrder ? 'Order Confirmed' : 'Shipping, Billing & Payment'}
-        subtitle={
-          confirmedOrder
-            ? `Order #${confirmedOrder.orderNumber} has been recorded and queued for VIN verification and warehouse dispatch.`
-            : 'Complete your shipping address, billing address, and payment details to lock fitment and dispatch your parts.'
-        }
-        currentStep={confirmedOrder ? 4 : 3}
-        breadcrumbs={[
-          { label: 'Home', href: '/' },
-          { label: 'Order Details', href: '/cart' },
-          { label: confirmedOrder ? 'Confirmation' : 'Checkout' },
-        ]}
-      />
-
-      <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8">
         <AnimatePresence>
           {errorMsg && (
             <motion.div
@@ -871,7 +837,7 @@ export function CheckoutPageClient() {
                     <span>Print Receipt</span>
                   </button>
                   <Link
-                    href="/cart"
+                    href="/cart" onClick={onBackToCart}
                     className="inline-flex items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950"
                   >
                     View &amp; Track Orders
@@ -1097,7 +1063,7 @@ export function CheckoutPageClient() {
                 Browse Auto Parts →
               </Link>
               <Link
-                href="/cart"
+                href="/cart" onClick={onBackToCart}
                 className="inline-flex items-center rounded-xl border border-neutral-300 bg-white px-6 py-3 text-xs font-extrabold text-neutral-800 transition hover:border-neutral-950"
               >
                 Return to Order Page
@@ -1111,23 +1077,28 @@ export function CheckoutPageClient() {
             className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start"
           >
             {/* Left 8 Columns: Contact, Shipping Address, Billing Address, Payment */}
-            <div className="space-y-6 lg:col-span-8">
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.42, ease: AUTOMOBILIC_EASE }}
+              className="space-y-6 lg:col-span-8"
+            >
               {/* Section 1: Customer & Contact Details */}
               <SectionCard
                 headingId="checkout-contact-heading"
                 stepNumber="01"
                 badge="Contact Details"
                 title="Customer Contact Information"
-                subtitle="Pre-filled from your Order Page. Used for confirmation receipts and freight tracking alerts."
+                subtitle="Enter your contact details for order confirmation and freight tracking updates."
                 icon={<IconUser className="h-5 w-5" />}
                 isComplete={contactComplete}
                 delay={0.04}
                 headerAction={
                   <Link
-                    href="/cart"
+                    href="/cart" onClick={onBackToCart}
                     className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-[#eab308] hover:text-neutral-950"
                   >
-                    ← Edit Order Page
+                    ← Back to Cart
                   </Link>
                 }
               >
@@ -2452,7 +2423,7 @@ export function CheckoutPageClient() {
                   )}
                 </AnimatePresence>
               </SectionCard>
-            </div>
+            </motion.div>
 
             {/* Right 4 Columns: Sticky Order Review & Place Order */}
             <motion.aside
@@ -2468,7 +2439,7 @@ export function CheckoutPageClient() {
                       Order Review
                     </h2>
                     <Link
-                      href="/cart"
+                      href="/cart" onClick={onBackToCart}
                       className="text-xs font-extrabold text-[#8a6b00] hover:underline"
                     >
                       Edit Cart
