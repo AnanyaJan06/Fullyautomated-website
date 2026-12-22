@@ -474,11 +474,11 @@ export function OrderHeroBanner({
 interface SectionCardProps {
   id?: string;
   headingId: string;
-  stepNumber: string;
-  badge: string;
+  stepNumber?: string;
+  badge?: string;
   title: string;
-  subtitle: string;
-  icon: ReactNode;
+  subtitle?: string;
+  icon?: ReactNode;
   isComplete?: boolean;
   isLocked?: boolean;
   headerAction?: ReactNode;
@@ -529,10 +529,11 @@ export function SectionCard({
         className={`transition-all duration-300 ${isLocked ? 'pointer-events-none select-none blur-[2px] opacity-40' : ''}`}
       >
       {minimalHeader ? (
-        <div className="border-b border-neutral-100 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 pb-4">
           <h2 id={headingId} className="text-lg font-black tracking-tight text-neutral-900 sm:text-xl">
             {title}
           </h2>
+          {headerAction && <div className="shrink-0">{headerAction}</div>}
         </div>
       ) : (
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">

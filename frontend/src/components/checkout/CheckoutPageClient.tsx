@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cartService } from '@/services/cart.service';
 import { authService } from '@/services/auth.service';
@@ -255,17 +256,20 @@ function CheckoutSkeleton() {
 
 export function CheckoutPageClient({
   embedded = false,
+  paymentOnly = false,
   onBackToCart,
   onCartChange,
   onCheckoutComplete,
   onSubmittingChange,
 }: {
   embedded?: boolean;
+  paymentOnly?: boolean;
   onBackToCart?: () => void;
   onCartChange?: (cart: CartData) => void;
   onCheckoutComplete?: () => void;
   onSubmittingChange?: (isSubmitting: boolean) => void;
 } = {}) {
+  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [cart, setCart] = useState<CartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -311,10 +315,31 @@ export function CheckoutPageClient({
   const [cardCvv, setCardCvv] = useState('');
   const [isCvvFocused, setIsCvvFocused] = useState(false);
   const [poNumber, setPoNumber] = useState('');
+  const [showShippingContinue, setShowShippingContinue] = useState(false);
+  const [showBillingContinue, setShowBillingContinue] = useState(false);
+  const contactPrefillRef = useRef(false);
 
   useEffect(() => {
     const storedUser = authService.getStoredUser();
     const userNames = splitFullName(storedUser?.fullName);
+    const restoreSavedCheckout = () => {
+      if (!paymentOnly) return;
+      const savedCheckout = sessionStorage.getItem('automobilic-checkout-details');
+      if (!savedCheckout) {
+        router.replace('/cart');
+        return;
+      }
+      try {
+        const payload = JSON.parse(savedCheckout) as PayPalCheckoutPayload;
+        setCustomer(payload.customer);
+        setShippingAddress(payload.shippingAddress);
+        setBillingSameAsShipping(payload.billingSameAsShipping);
+        setBillingAddress(payload.billingAddress || { ...EMPTY_ADDRESS });
+        setCardholderName(`${payload.customer.firstName} ${payload.customer.lastName}`.trim());
+      } catch {
+        router.replace('/cart');
+      }
+    };
 
     const hydrateFromCart = (loadedCart: CartData | null) => {
       const saved = loadedCart?.customerInfo;
@@ -372,6 +397,7 @@ export function CheckoutPageClient({
     } else if (storedUser) {
       hydrateFromCart(null);
     }
+    restoreSavedCheckout();
 
     setIsLoading(true);
     cartService
@@ -379,6 +405,7 @@ export function CheckoutPageClient({
       .then((freshCart) => {
         setCart(freshCart);
         hydrateFromCart(freshCart);
+        restoreSavedCheckout();
       })
       .catch((err) => {
         setErrorMsg(
@@ -390,7 +417,7 @@ export function CheckoutPageClient({
       .finally(() => {
         setIsLoading(false);
       });
-  }, []);
+  }, [paymentOnly, router]);
 
   useEffect(() => {
     if (cart && onCartChange) onCartChange(cart);
@@ -431,25 +458,6 @@ export function CheckoutPageClient({
       ...(key === 'country' && value !== 'United States' ? { state: '' } : {}),
     }));
     clearError(`billing.${String(key)}`);
-  }
-
-  function handleSyncContactToShipping() {
-    setShippingAddress((prev) => ({
-      ...prev,
-      firstName: customer.firstName,
-      lastName: customer.lastName,
-      companyName: customer.companyName || '',
-      email: customer.email,
-      phone: customer.phone,
-    }));
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      delete next['shipping.firstName'];
-      delete next['shipping.lastName'];
-      delete next['shipping.email'];
-      delete next['shipping.phone'];
-      return next;
-    });
   }
 
   function handleToggleSameBilling(checked: boolean) {
@@ -581,7 +589,11 @@ export function CheckoutPageClient({
 
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setErrorMsg('Please complete all required highlighted fields before placing your order.');
+      setErrorMsg(
+        paymentOnly
+          ? 'Please complete all required highlighted fields before placing your order.'
+          : 'Please complete all required highlighted fields before continuing to payment.'
+      );
       window.scrollTo({ top: 180, behavior: 'smooth' });
       return false;
     }
@@ -641,6 +653,7 @@ export function CheckoutPageClient({
   function handlePayPalOrderConfirmed(result: { order: OrderData; cart: CartData }) {
     setCart(result.cart);
     setConfirmedOrder(result.order);
+    sessionStorage.removeItem('automobilic-checkout-details');
     onCheckoutComplete?.();
     setErrorMsg('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -652,6 +665,15 @@ export function CheckoutPageClient({
 
     setErrorMsg('');
     if (!validateCheckoutForm()) return;
+
+    if (!paymentOnly) {
+      sessionStorage.setItem(
+        'automobilic-checkout-details',
+        JSON.stringify(buildNormalizedPayPalPayload())
+      );
+      router.push('/payment');
+      return;
+    }
 
     if (paymentMethod === 'paypal') {
       document
@@ -697,6 +719,7 @@ export function CheckoutPageClient({
 
       setCart(result.cart);
       setConfirmedOrder(result.order);
+      sessionStorage.removeItem('automobilic-checkout-details');
       onCheckoutComplete?.();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -729,7 +752,64 @@ export function CheckoutPageClient({
     EMAIL_REGEX.test(customer.email.trim()) &&
     customer.phone.replace(/\D/g, '').length >= 7;
 
+  useEffect(() => {
+    if (!contactComplete) {
+      setShowShippingContinue(false);
+      return;
+    }
+
+    setShowShippingContinue(true);
+    const hideAfterScroll = () => {
+      const shippingTop = document.getElementById('shipping-address-heading')?.getBoundingClientRect().top;
+      if (shippingTop !== undefined && shippingTop < window.innerHeight * 0.82) {
+        setShowShippingContinue(false);
+      }
+    };
+    window.addEventListener('scroll', hideAfterScroll, { passive: true });
+    return () => window.removeEventListener('scroll', hideAfterScroll);
+  }, [contactComplete]);
+
+  useEffect(() => {
+    if (paymentOnly || !contactComplete || contactPrefillRef.current) return;
+    contactPrefillRef.current = true;
+    const contactValues = {
+      firstName: customer.firstName.trim(),
+      lastName: customer.lastName.trim(),
+      companyName: customer.companyName?.trim() || '',
+      email: customer.email.trim(),
+      phone: customer.phone.trim(),
+    };
+    setShippingAddress((previous) => ({ ...previous, ...contactValues }));
+    setBillingAddress((previous) => ({ ...previous, ...contactValues }));
+  }, [
+    contactComplete,
+    customer.companyName,
+    customer.email,
+    customer.firstName,
+    customer.lastName,
+    customer.phone,
+    paymentOnly,
+  ]);
+
   const shippingComplete = isAddressComplete(shippingAddress);
+
+  useEffect(() => {
+    if (!shippingComplete) {
+      setShowBillingContinue(false);
+      return;
+    }
+
+    setShowBillingContinue(true);
+    const hideAfterScroll = () => {
+      const billingTop = document.getElementById('billing-address-heading')?.getBoundingClientRect().top;
+      if (billingTop !== undefined && billingTop < window.innerHeight * 0.82) {
+        setShowBillingContinue(false);
+      }
+    };
+    window.addEventListener('scroll', hideAfterScroll, { passive: true });
+    return () => window.removeEventListener('scroll', hideAfterScroll);
+  }, [shippingComplete]);
+
   const billingComplete = billingSameAsShipping
     ? shippingComplete
     : isAddressComplete(billingAddress);
@@ -758,12 +838,10 @@ export function CheckoutPageClient({
         cardExpiryValid &&
         cardCvv.replace(/\D/g, '').length >= (detectedBrand === 'American Express' ? 4 : 3);
 
-  const completedSectionsCount = [
-    contactComplete,
-    shippingComplete,
-    billingComplete,
-    paymentComplete,
-  ].filter(Boolean).length;
+  const completedSectionsCount = paymentOnly
+    ? Number(paymentComplete)
+    : [contactComplete, shippingComplete, billingComplete].filter(Boolean).length;
+  const totalSectionsCount = paymentOnly ? 1 : 3;
   const PageContainer = embedded ? 'div' : 'main';
 
   return (
@@ -1113,14 +1191,12 @@ export function CheckoutPageClient({
               transition={{ duration: 0.42, ease: AUTOMOBILIC_EASE }}
               className={`space-y-6 ${embedded ? 'lg:col-span-1' : 'lg:col-span-8'}`}
             >
+              {!paymentOnly && <>
+              <div className="relative z-20">
               {/* Section 1: Customer & Contact Details */}
               <SectionCard
                 headingId="checkout-contact-heading"
-                stepNumber="01"
-                badge="Contact Details"
                 title="Contact Information"
-                subtitle="Enter your contact details for order confirmation and freight tracking updates."
-                icon={<IconUser className="h-5 w-5" />}
                 isComplete={false}
                 delay={0.04}
                 minimalHeader
@@ -1293,62 +1369,49 @@ export function CheckoutPageClient({
                     />
                   </div>
                 </div>
-              </SectionCard>
 
+              </SectionCard>
               <AnimatePresence initial={false}>
-                {contactComplete && (
+                {contactComplete && showShippingContinue && (
                   <motion.div
-                    initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: -18 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
-                    transition={{ duration: 0.24, ease: AUTOMOBILIC_EASE }}
-                    className="flex justify-end"
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -12, scale: 0.96 }}
+                    transition={{ duration: 0.48, ease: AUTOMOBILIC_EASE }}
+                    className="pointer-events-none absolute left-0 right-0 top-full z-30 flex -translate-y-1/2 justify-center"
                   >
                     <motion.button
                       type="button"
                       whileHover={reduceMotion ? undefined : { y: 1 }}
                       whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-                      onClick={() =>
+                      onClick={() => {
+                        setShowShippingContinue(false);
                         document.getElementById('shipping-address-heading')?.scrollIntoView({
                           behavior: reduceMotion ? 'auto' : 'smooth',
                           block: 'start',
-                        })
-                      }
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#facc15] px-5 py-3 text-xs font-extrabold text-neutral-950 shadow-sm transition hover:bg-[#eab308]"
+                        });
+                      }}
+                      className="pointer-events-auto relative isolate inline-flex h-8 items-center gap-1.5 overflow-visible rounded-lg bg-yellow-100 px-3.5 text-[10px] font-extrabold text-neutral-950 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#facc15] hover:shadow-md before:pointer-events-none before:absolute before:-inset-1 before:rounded-lg before:border-2 before:border-[#facc15]/70 before:animate-[assistant-pulse_2.6s_ease-out_infinite]"
                     >
-                      Continue to Shipping Address
-                      <motion.span
-                        aria-hidden="true"
-                        animate={reduceMotion ? undefined : { y: [0, 3, 0] }}
-                        transition={{ duration: 1.1, repeat: reduceMotion ? 0 : Infinity, ease: 'easeInOut' }}
-                      >
-                        ↓
-                      </motion.span>
+                      Shipping
+                      <span aria-hidden="true">&#8595;</span>
                     </motion.button>
                   </motion.div>
                 )}
               </AnimatePresence>
+              </div>
+
+
 
               {/* Section 2: Shipping Address */}
+              <div className="relative z-10">
               <SectionCard
                 headingId="shipping-address-heading"
-                stepNumber="02"
-                badge="Freight Destination"
                 title="Shipping Address"
-                subtitle="Enter the full delivery street address and carrier contact details for freight drop-off."
-                icon={<IconMapPin className="h-5 w-5" />}
                 isComplete={shippingComplete}
                 isLocked={!contactComplete}
                 delay={0.1}
-                headerAction={
-                  <button
-                    type="button"
-                    onClick={handleSyncContactToShipping}
-                    className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-[#eab308] hover:bg-yellow-50/60 hover:text-neutral-950"
-                  >
-                    Copy Contact Details
-                  </button>
-                }
+                minimalHeader
               >
                 {/* Delivery Destination Selector */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1415,7 +1478,7 @@ export function CheckoutPageClient({
                         htmlFor="shipping-first-name"
                         className="block text-xs font-bold text-neutral-700"
                       >
-                        Recipient First Name <span className="text-[#8a6b00]">*</span>
+                        First Name <span className="text-[#8a6b00]">*</span>
                       </label>
                       <input
                         id="shipping-first-name"
@@ -1443,7 +1506,7 @@ export function CheckoutPageClient({
                         htmlFor="shipping-last-name"
                         className="block text-xs font-bold text-neutral-700"
                       >
-                        Recipient Last Name <span className="text-[#8a6b00]">*</span>
+                        Last Name <span className="text-[#8a6b00]">*</span>
                       </label>
                       <input
                         id="shipping-last-name"
@@ -1469,10 +1532,38 @@ export function CheckoutPageClient({
 
                   <div>
                     <label
+                      htmlFor="shipping-email"
+                      className="block text-xs font-bold text-neutral-700"
+                    >
+                      Email Address <span className="text-[#8a6b00]">*</span>
+                    </label>
+                    <input
+                      id="shipping-email"
+                      type="email"
+                      required
+                      autoComplete="shipping email"
+                      value={shippingAddress.email}
+                      onChange={(e) => updateShipping('email', e.target.value)}
+                      placeholder="receiving@example.com"
+                      className={`${FIELD_CLASS} ${
+                        fieldErrors['shipping.email']
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                          : ''
+                      }`}
+                    />
+                    {fieldErrors['shipping.email'] && (
+                      <p className="mt-1 text-[11px] font-semibold text-red-600">
+                        {fieldErrors['shipping.email']}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
                       htmlFor="shipping-company"
                       className="block text-xs font-bold text-neutral-700"
                     >
-                      Business / Repair Shop Name{' '}
+                      Business / House Name{' '}
                       <span className="font-normal text-neutral-400">(Optional)</span>
                     </label>
                     <input
@@ -1484,64 +1575,6 @@ export function CheckoutPageClient({
                       placeholder="e.g. Precision Drivetrain Service Center"
                       className={FIELD_CLASS}
                     />
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="shipping-email"
-                        className="block text-xs font-bold text-neutral-700"
-                      >
-                        Shipping Contact Email <span className="text-[#8a6b00]">*</span>
-                      </label>
-                      <input
-                        id="shipping-email"
-                        type="email"
-                        required
-                        autoComplete="shipping email"
-                        value={shippingAddress.email}
-                        onChange={(e) => updateShipping('email', e.target.value)}
-                        placeholder="receiving@example.com"
-                        className={`${FIELD_CLASS} ${
-                          fieldErrors['shipping.email']
-                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
-                            : ''
-                        }`}
-                      />
-                      {fieldErrors['shipping.email'] && (
-                        <p className="mt-1 text-[11px] font-semibold text-red-600">
-                          {fieldErrors['shipping.email']}
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="shipping-phone"
-                        className="block text-xs font-bold text-neutral-700"
-                      >
-                        Shipping Contact Phone <span className="text-[#8a6b00]">*</span>
-                      </label>
-                      <input
-                        id="shipping-phone"
-                        type="tel"
-                        required
-                        autoComplete="shipping tel"
-                        value={shippingAddress.phone}
-                        onChange={(e) => updateShipping('phone', e.target.value)}
-                        placeholder="(800) 555-0199"
-                        className={`${FIELD_CLASS} ${
-                          fieldErrors['shipping.phone']
-                            ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
-                            : ''
-                        }`}
-                      />
-                      {fieldErrors['shipping.phone'] && (
-                        <p className="mt-1 text-[11px] font-semibold text-red-600">
-                          {fieldErrors['shipping.phone']}
-                        </p>
-                      )}
-                    </div>
                   </div>
 
                   <div>
@@ -1677,7 +1710,7 @@ export function CheckoutPageClient({
                         htmlFor="shipping-postal"
                         className="block text-xs font-bold text-neutral-700"
                       >
-                        Postal / ZIP Code <span className="text-[#8a6b00]">*</span>
+                        Pincode / ZIP Code <span className="text-[#8a6b00]">*</span>
                       </label>
                       <input
                         id="shipping-postal"
@@ -1735,31 +1768,57 @@ export function CheckoutPageClient({
 
                 </div>
               </SectionCard>
+              <AnimatePresence initial={false}>
+                {shippingComplete && showBillingContinue && (
+                  <motion.div
+                    initial={reduceMotion ? false : { opacity: 0, y: -18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -12, scale: 0.96 }}
+                    transition={{ duration: 0.48, ease: AUTOMOBILIC_EASE }}
+                    className="pointer-events-none absolute left-0 right-0 top-full z-30 flex -translate-y-1/2 justify-center"
+                  >
+                    <motion.button
+                      type="button"
+                      whileHover={reduceMotion ? undefined : { y: 1 }}
+                      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                      onClick={() => {
+                        setShowBillingContinue(false);
+                        document.getElementById('billing-address-heading')?.scrollIntoView({
+                          behavior: reduceMotion ? 'auto' : 'smooth',
+                          block: 'start',
+                        });
+                      }}
+                      className="pointer-events-auto relative isolate inline-flex h-8 items-center gap-1.5 overflow-visible rounded-lg bg-yellow-100 px-3.5 text-[10px] font-extrabold text-neutral-950 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#facc15] hover:shadow-md before:pointer-events-none before:absolute before:-inset-1 before:rounded-lg before:border-2 before:border-[#facc15]/70 before:animate-[assistant-pulse_2.6s_ease-out_infinite]"
+                    >
+                      Billing
+                      <span aria-hidden="true">&#8595;</span>
+                    </motion.button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              </div>
 
               {/* Section 3: Billing Address (Separate Section) */}
               <SectionCard
                 headingId="billing-address-heading"
-                stepNumber="03"
-                badge="Billing Details"
-                title="Billing Address"
-                subtitle="Provide the billing address associated with your payment card or commercial shop account."
-                icon={<IconReceipt className="h-5 w-5" />}
+                title="Billing Info"
                 isComplete={billingComplete}
                 isLocked={!contactComplete}
                 delay={0.14}
+                minimalHeader
+                headerAction={
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[10px] font-bold text-neutral-700 transition hover:border-[#eab308] hover:bg-yellow-50/70 sm:text-[11px]">
+                    <input
+                      id="billing-same-as-shipping"
+                      type="checkbox"
+                      checked={billingSameAsShipping}
+                      onChange={(event) => handleToggleSameBilling(event.target.checked)}
+                      className="h-4 w-4 rounded border-neutral-300 accent-[#eab308]"
+                    />
+                    <span>Same as shipping address</span>
+                  </label>
+                }
               >
-                {/* Same as Shipping Toggle */}
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50/80 px-4 py-3.5 text-xs font-bold text-neutral-800 transition hover:border-[#eab308] hover:bg-yellow-50/40">
-                  <input
-                    id="billing-same-as-shipping"
-                    type="checkbox"
-                    checked={billingSameAsShipping}
-                    onChange={(e) => handleToggleSameBilling(e.target.checked)}
-                    className="h-4 w-4 rounded border-neutral-300 accent-[#eab308]"
-                  />
-                  <span>Billing address is the same as my shipping address</span>
-                </label>
-
                 <AnimatePresence mode="wait" initial={false}>
                   {billingSameAsShipping ? (
                     <motion.div
@@ -1767,31 +1826,42 @@ export function CheckoutPageClient({
                       initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-                      transition={{ duration: 0.25, ease: AUTOMOBILIC_EASE }}
-                      className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-xs text-neutral-700"
+                      transition={{ duration: 0.3, ease: AUTOMOBILIC_EASE }}
+                      className="mt-5 grid gap-5 border-t border-neutral-100 pt-4 text-xs sm:grid-cols-2"
                     >
-                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
-                        <IconCheck className="h-3.5 w-3.5" /> Synced with Shipping Address
-                      </span>
-                      <p className="mt-1.5 font-bold text-neutral-900">
-                        {shippingAddress.firstName || customer.firstName}{' '}
-                        {shippingAddress.lastName || customer.lastName}
-                        {shippingAddress.companyName ? ` • ${shippingAddress.companyName}` : ''}
-                      </p>
-                      <p className="mt-0.5">
-                        {shippingAddress.addressLine1 || 'Enter street address above'}
-                        {shippingAddress.addressLine2 ? `, ${shippingAddress.addressLine2}` : ''}
-                      </p>
-                      <p>
-                        {[shippingAddress.city, shippingAddress.state, shippingAddress.postalCode]
-                          .filter(Boolean)
-                          .join(', ') || 'City, State, Postal Code'}
-                        {shippingAddress.country ? ` — ${shippingAddress.country}` : ''}
-                      </p>
-                      <p className="mt-0.5 text-neutral-500">
-                        {shippingAddress.email || customer.email} •{' '}
-                        {shippingAddress.phone || customer.phone}
-                      </p>
+                      <div>
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                          Billing address
+                        </p>
+                        <p className="mt-1.5 font-bold text-neutral-900">
+                          {shippingAddress.firstName || customer.firstName}{' '}
+                          {shippingAddress.lastName || customer.lastName}
+                        </p>
+                        {shippingAddress.companyName && (
+                          <p className="mt-0.5 text-neutral-600">{shippingAddress.companyName}</p>
+                        )}
+                        <p className="mt-1 text-neutral-600">
+                          {shippingAddress.addressLine1}
+                          {shippingAddress.addressLine2 ? `, ${shippingAddress.addressLine2}` : ''}
+                        </p>
+                        <p className="mt-0.5 text-neutral-600">
+                          {[shippingAddress.city, shippingAddress.state, shippingAddress.postalCode]
+                            .filter(Boolean)
+                            .join(', ')}
+                        </p>
+                        <p className="mt-0.5 text-neutral-600">{shippingAddress.country}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                          Contact details
+                        </p>
+                        <p className="mt-1.5 break-all font-medium text-neutral-800">
+                          {shippingAddress.email || customer.email}
+                        </p>
+                        <p className="mt-0.5 text-neutral-600">
+                          {shippingAddress.phone || customer.phone}
+                        </p>
+                      </div>
                     </motion.div>
                   ) : (
                     <motion.div
@@ -2070,7 +2140,7 @@ export function CheckoutPageClient({
                             htmlFor="billing-postal"
                             className="block text-xs font-bold text-neutral-700"
                           >
-                            Postal / ZIP Code <span className="text-[#8a6b00]">*</span>
+                            Pincode / ZIP Code <span className="text-[#8a6b00]">*</span>
                           </label>
                           <input
                             id="billing-postal"
@@ -2130,6 +2200,9 @@ export function CheckoutPageClient({
                 </AnimatePresence>
               </SectionCard>
 
+              </>}
+
+              {paymentOnly && <>
               {/* Section 4: Payment Method & Card Details */}
               <SectionCard
                 headingId="payment-method-heading"
@@ -2139,7 +2212,6 @@ export function CheckoutPageClient({
                 subtitle="Select your preferred payment option. All card transactions are protected with 256-bit TLS encryption."
                 icon={<IconCreditCard className="h-5 w-5" />}
                 isComplete={paymentComplete}
-                isLocked={!contactComplete}
                 delay={0.18}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -2484,6 +2556,7 @@ export function CheckoutPageClient({
                   )}
                 </AnimatePresence>
               </SectionCard>
+              </>}
             </motion.div>
 
             {/* Right 4 Columns: Sticky Order Review & Place Order */}
@@ -2513,12 +2586,12 @@ export function CheckoutPageClient({
                       <span className="text-neutral-600">Checkout Progress</span>
                       <span
                         className={
-                          completedSectionsCount === 4
+                          completedSectionsCount === totalSectionsCount
                             ? 'text-emerald-700'
                             : 'text-[#8a6b00]'
                         }
                       >
-                        {completedSectionsCount} of 4 sections ready
+                        {completedSectionsCount} of {totalSectionsCount} sections ready
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
@@ -2527,7 +2600,7 @@ export function CheckoutPageClient({
                         animate={{ width: `${(completedSectionsCount / 4) * 100}%` }}
                         transition={{ duration: 0.35, ease: AUTOMOBILIC_EASE }}
                         className={`h-full rounded-full ${
-                          completedSectionsCount === 4
+                          completedSectionsCount === totalSectionsCount
                             ? 'bg-emerald-500'
                             : 'bg-gradient-to-r from-[#facc15] to-[#eab308]'
                         }`}
@@ -2634,9 +2707,11 @@ export function CheckoutPageClient({
                     <span>
                       {isSubmitting
                         ? 'Processing Payment...'
-                        : paymentMethod === 'paypal'
-                          ? `Continue to PayPal • $${summary.grandTotal.toFixed(2)}`
-                          : `Place Order • $${summary.grandTotal.toFixed(2)}`}
+                        : !paymentOnly
+                          ? `Continue to Payment · $${summary.grandTotal.toFixed(2)}`
+                          : paymentMethod === 'paypal'
+                            ? `Continue to PayPal · $${summary.grandTotal.toFixed(2)}`
+                            : `Place Order · $${summary.grandTotal.toFixed(2)}`}
                     </span>
                   </motion.button>
 
