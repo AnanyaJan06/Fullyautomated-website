@@ -98,6 +98,9 @@ export const createPayPalCheckoutOrder = async (
       referenceId: `CART-${serializedCart.id}`,
       partsAndWarrantySubtotal,
       shippingCost: serializedCart.summary.shippingCost,
+      handlingCost: Number((
+        serializedCart.summary.premiumLaborWarrantyCost + serializedCart.summary.liftgateCost
+      ).toFixed(2)),
       grandTotal: serializedCart.summary.grandTotal,
       items: serializedCart.items.map((item) => ({
         name: item.part,

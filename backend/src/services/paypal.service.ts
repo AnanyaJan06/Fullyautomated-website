@@ -54,6 +54,7 @@ export interface CreatePayPalOrderInput {
   currency?: string;
   partsAndWarrantySubtotal: number;
   shippingCost: number;
+  handlingCost: number;
   grandTotal: number;
   items: Array<{
     name: string;
@@ -202,6 +203,7 @@ export async function createPayPalOrder(input: CreatePayPalOrderInput) {
   const currency = (input.currency || env.paypalCurrency || 'USD').toUpperCase();
   const itemTotal = Number(input.partsAndWarrantySubtotal.toFixed(2));
   const shippingTotal = Number(input.shippingCost.toFixed(2));
+  const handlingTotal = Number(input.handlingCost.toFixed(2));
   const grandTotal = Number(input.grandTotal.toFixed(2));
 
   const paypalItems = input.items.map((item) => ({
@@ -230,6 +232,10 @@ export async function createPayPalOrder(input: CreatePayPalOrderInput) {
         shipping: {
           currency_code: currency,
           value: shippingTotal.toFixed(2),
+        },
+        handling: {
+          currency_code: currency,
+          value: handlingTotal.toFixed(2),
         },
       },
     },
