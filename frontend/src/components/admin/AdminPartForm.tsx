@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ApiError } from '@/lib/api';
 import { adminService } from '@/services/admin.service';
+import { IconClose, IconImage } from '@/components/admin/AdminIcons';
 import type { AdminPartPayload, DatabasePart } from '@/types';
 
 type Props = {
@@ -12,8 +13,13 @@ type Props = {
   onSaved: (part: DatabasePart) => void | Promise<void>;
 };
 
-const inputClass = 'w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-amber-500 focus:ring-4 focus:ring-amber-100';
+const inputClass =
+  'w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-4 focus:ring-[#facc15]/25';
 const labelClass = 'mb-1.5 block text-xs font-bold text-neutral-700';
+
+function isPreviewableImage(url: string): boolean {
+  return url.startsWith('/images/') || /^https:\/\/.+/i.test(url);
+}
 
 export function AdminPartForm({ part, onClose, onSaved }: Props) {
   const reduceMotion = useReducedMotion();
@@ -31,11 +37,25 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const previewImages = useMemo(
+    () =>
+      images
+        .split(/\r?\n/)
+        .map((item) => item.trim())
+        .filter((item) => item && isPreviewableImage(item))
+        .slice(0, 8),
+    [images]
+  );
+
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = 'hidden';
-    dialogRef.current?.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])')?.focus();
+    dialogRef.current
+      ?.querySelector<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+      )
+      ?.focus();
     return () => {
       document.body.style.overflow = previousOverflow;
       previousFocus?.focus();
@@ -53,7 +73,10 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    const imageList = images.split(/\r?\n/).map((image) => image.trim()).filter(Boolean);
+    const imageList = images
+      .split(/\r?\n/)
+      .map((image) => image.trim())
+      .filter(Boolean);
     if (imageList.length > 8) {
       setError('Add up to 8 image URLs, one per line.');
       return;
@@ -83,12 +106,17 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
 
     setSaving(true);
     try {
-      const response = isEditing && part
-        ? await adminService.updatePart(part.id, payload)
-        : await adminService.createPart(payload);
+      const response =
+        isEditing && part
+          ? await adminService.updatePart(part.id, payload)
+          : await adminService.createPart(payload);
       await onSaved(response.data.part);
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Unable to save this catalogue part. Please try again.');
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'Unable to save this catalogue part. Please try again.'
+      );
     } finally {
       setSaving(false);
     }
@@ -96,12 +124,14 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-neutral-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-neutral-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
-      onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !saving) onClose();
+      }}
     >
       <motion.section
         role="dialog"
@@ -112,10 +142,14 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: reduceMotion ? 0 : 12, scale: reduceMotion ? 1 : 0.99 }}
         transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 0.61, 0.36, 1] }}
-        className="max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+        className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-neutral-200 bg-white shadow-2xl sm:rounded-3xl"
         onKeyDown={(event) => {
           if (event.key !== 'Tab' || !dialogRef.current) return;
-          const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]'));
+          const focusable = Array.from(
+            dialogRef.current.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href]'
+            )
+          );
           const first = focusable[0];
           const last = focusable[focusable.length - 1];
           if (event.shiftKey && document.activeElement === first) {
@@ -127,32 +161,270 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
           }
         }}
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-neutral-200 bg-white px-5 py-4 sm:px-7">
+        {/* Obsidian Modal Header */}
+        <header className="flex shrink-0 items-start justify-between gap-4 bg-neutral-950 px-5 py-5 text-white sm:px-7">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-neutral-500">Catalogue management</p>
-            <h2 id="part-form-title" className="mt-1 text-xl font-black text-neutral-950">{isEditing ? 'Edit part' : 'Add a part'}</h2>
+            <div className="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#facc15]">
+              <span className="h-1.5 w-5 rounded-full bg-[#facc15]" />
+              Catalogue Management
+            </div>
+            <h2 id="part-form-title" className="mt-1.5 text-xl font-black tracking-tight text-white">
+              {isEditing ? 'Edit Catalogue Part' : 'Add New Catalogue Part'}
+            </h2>
+            <p className="mt-1 text-xs text-neutral-400">
+              {isEditing
+                ? 'Update fitment specs, pricing, or media for this storefront listing.'
+                : 'Publish a verified engine or transmission assembly to your storefront.'}
+            </p>
           </div>
-          <button type="button" onClick={onClose} disabled={saving} aria-label="Close part editor" className="rounded-lg p-2 text-xl leading-none text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-50">×</button>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close part editor"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-neutral-300 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] disabled:opacity-50"
+          >
+            <IconClose className="h-4 w-4" />
+          </button>
         </header>
 
-        <form onSubmit={handleSubmit} className="space-y-5 px-5 py-5 sm:px-7 sm:py-6">
-          {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+          <div className="space-y-6">
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+              >
+                {error}
+              </p>
+            )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2"><label className={labelClass} htmlFor="admin-part-name">Part name</label><input id="admin-part-name" className={inputClass} required minLength={2} maxLength={140} value={name} onChange={(event) => setName(event.target.value)} placeholder="Engine Long Block Assembly" /></div>
-            <div><label className={labelClass} htmlFor="admin-part-type">Part type</label><select id="admin-part-type" className={inputClass} value={partType} onChange={(event) => setPartType(event.target.value as 'engine' | 'transmission')}><option value="engine">Engine</option><option value="transmission">Transmission</option></select></div>
-            <div><label className={labelClass} htmlFor="admin-part-condition">Condition</label><select id="admin-part-condition" className={inputClass} value={condition} onChange={(event) => setCondition(event.target.value as 'new' | 'refurbished' | 'used')}><option value="new">New</option><option value="refurbished">Refurbished</option><option value="used">Used</option></select></div>
-            <div><label className={labelClass} htmlFor="admin-part-make">Vehicle make</label><input id="admin-part-make" className={inputClass} required maxLength={80} value={make} onChange={(event) => setMake(event.target.value)} placeholder="BMW" /></div>
-            <div><label className={labelClass} htmlFor="admin-part-model">Vehicle model</label><input id="admin-part-model" className={inputClass} required maxLength={100} value={model} onChange={(event) => setModel(event.target.value)} placeholder="M3 Competition" /></div>
-            <div><label className={labelClass} htmlFor="admin-part-year">Model year</label><input id="admin-part-year" className={inputClass} type="number" inputMode="numeric" min={1886} max={2100} step={1} required value={year} onChange={(event) => setYear(event.target.value)} /></div>
-            <div><label className={labelClass} htmlFor="admin-part-price">Price (USD)</label><div className="relative"><span aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-neutral-500">$</span><input id="admin-part-price" className={`${inputClass} pl-8`} type="number" inputMode="decimal" min={0} max={10000000} step="0.01" required value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0.00" /></div></div>
-            <div className="sm:col-span-2"><label className={labelClass} htmlFor="admin-part-description">Description</label><textarea id="admin-part-description" className={`${inputClass} min-h-28 resize-y`} maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the part, condition, and included components." /><p className="mt-1 text-right text-[11px] text-neutral-400">{description.length.toLocaleString()} / 5,000</p></div>
-            <div className="sm:col-span-2"><label className={labelClass} htmlFor="admin-part-images">Image paths or HTTPS URLs</label><textarea id="admin-part-images" className={`${inputClass} min-h-24 resize-y font-mono text-xs`} value={images} onChange={(event) => setImages(event.target.value)} placeholder={'/images/parts/engine-assembly-1.svg\nhttps://cdn.example.com/part.webp'} /><p className="mt-1 text-xs leading-5 text-neutral-500">One image per line, up to 8. Use site paths under <code>/images/</code> or secure HTTPS URLs. Leave blank to use the catalogue’s default images.</p></div>
+            {/* Section 1: Part Identity */}
+            <fieldset className="rounded-2xl border border-neutral-200/80 bg-neutral-50/50 p-4 sm:p-5">
+              <legend className="px-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-neutral-500">
+                Part Details
+              </legend>
+              <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className={labelClass} htmlFor="admin-part-name">
+                    Part name
+                  </label>
+                  <input
+                    id="admin-part-name"
+                    className={inputClass}
+                    required
+                    minLength={2}
+                    maxLength={140}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Engine Long Block Assembly"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-type">
+                    Part type
+                  </label>
+                  <select
+                    id="admin-part-type"
+                    className={inputClass}
+                    value={partType}
+                    onChange={(event) => setPartType(event.target.value as 'engine' | 'transmission')}
+                  >
+                    <option value="engine">Engine</option>
+                    <option value="transmission">Transmission</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-condition">
+                    Condition
+                  </label>
+                  <select
+                    id="admin-part-condition"
+                    className={inputClass}
+                    value={condition}
+                    onChange={(event) =>
+                      setCondition(event.target.value as 'new' | 'refurbished' | 'used')
+                    }
+                  >
+                    <option value="new">New</option>
+                    <option value="refurbished">Refurbished</option>
+                    <option value="used">Used</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            {/* Section 2: Vehicle Fitment & Price */}
+            <fieldset className="rounded-2xl border border-neutral-200/80 bg-neutral-50/50 p-4 sm:p-5">
+              <legend className="px-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-neutral-500">
+                Vehicle Fitment &amp; Pricing
+              </legend>
+              <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-make">
+                    Vehicle make
+                  </label>
+                  <input
+                    id="admin-part-make"
+                    className={inputClass}
+                    required
+                    maxLength={80}
+                    value={make}
+                    onChange={(event) => setMake(event.target.value)}
+                    placeholder="BMW"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-model">
+                    Vehicle model
+                  </label>
+                  <input
+                    id="admin-part-model"
+                    className={inputClass}
+                    required
+                    maxLength={100}
+                    value={model}
+                    onChange={(event) => setModel(event.target.value)}
+                    placeholder="M3 Competition"
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-year">
+                    Model year
+                  </label>
+                  <input
+                    id="admin-part-year"
+                    className={`${inputClass} tabular-nums`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1886}
+                    max={2100}
+                    step={1}
+                    required
+                    value={year}
+                    onChange={(event) => setYear(event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-price">
+                    Price (USD)
+                  </label>
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-neutral-500"
+                    >
+                      $
+                    </span>
+                    <input
+                      id="admin-part-price"
+                      className={`${inputClass} pl-8 tabular-nums`}
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={10000000}
+                      step="0.01"
+                      required
+                      value={price}
+                      onChange={(event) => setPrice(event.target.value)}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            {/* Section 3: Description & Media */}
+            <fieldset className="rounded-2xl border border-neutral-200/80 bg-neutral-50/50 p-4 sm:p-5">
+              <legend className="px-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-neutral-500">
+                Description &amp; Media
+              </legend>
+              <div className="mt-2 space-y-4">
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-description">
+                    Description
+                  </label>
+                  <textarea
+                    id="admin-part-description"
+                    className={`${inputClass} min-h-28 resize-y`}
+                    maxLength={5000}
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Describe the part, condition, and included components."
+                  />
+                  <p className="mt-1 text-right text-[11px] font-medium text-neutral-400 tabular-nums">
+                    {description.length.toLocaleString()} / 5,000
+                  </p>
+                </div>
+
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-images">
+                    Image paths or HTTPS URLs
+                  </label>
+                  <textarea
+                    id="admin-part-images"
+                    className={`${inputClass} min-h-24 resize-y font-mono text-xs`}
+                    value={images}
+                    onChange={(event) => setImages(event.target.value)}
+                    placeholder={'/images/parts/engine-assembly-1.svg\nhttps://cdn.example.com/part.webp'}
+                  />
+                  <p className="mt-1.5 text-xs leading-5 text-neutral-500">
+                    One image per line (up to 8). Use site paths under{' '}
+                    <code className="rounded bg-neutral-200/70 px-1 py-0.5 text-[11px] font-semibold text-neutral-800">
+                      /images/
+                    </code>{' '}
+                    or secure HTTPS URLs. Leave blank to use default images.
+                  </p>
+
+                  {previewImages.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {previewImages.map((src, idx) => (
+                        <div
+                          key={`${src}-${idx}`}
+                          className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"
+                        >
+                          <img
+                            src={src}
+                            alt={`Preview ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {previewImages.length === 0 && (
+                    <div className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-white px-3.5 py-2.5 text-xs text-neutral-500">
+                      <IconImage className="h-4 w-4 text-neutral-400" />
+                      <span>Default catalogue placeholder imagery will be used when left blank.</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </fieldset>
           </div>
 
-          <footer className="flex flex-col-reverse gap-2 border-t border-neutral-100 pt-4 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50">Cancel</button>
-            <button type="submit" disabled={saving} className="rounded-lg bg-[#facc15] px-5 py-2.5 text-sm font-extrabold text-neutral-950 transition hover:bg-[#eab308] disabled:cursor-wait disabled:opacity-60">{saving ? 'Saving…' : isEditing ? 'Save changes' : 'Add part'}</button>
+          <footer className="mt-6 flex flex-col-reverse gap-2.5 border-t border-neutral-200 pt-5 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-sm font-bold text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#facc15] px-6 py-2.5 text-sm font-extrabold text-neutral-950 shadow-sm transition hover:bg-[#eab308] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+            >
+              {saving && (
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-950/30 border-t-neutral-950"
+                />
+              )}
+              {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Add part'}
+            </button>
           </footer>
         </form>
       </motion.section>
