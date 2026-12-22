@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cartService } from '@/services/cart.service';
@@ -253,7 +253,19 @@ function CheckoutSkeleton() {
   );
 }
 
-export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void } = {}) {
+export function CheckoutPageClient({
+  embedded = false,
+  onBackToCart,
+  onCartChange,
+  onCheckoutComplete,
+  onSubmittingChange,
+}: {
+  embedded?: boolean;
+  onBackToCart?: () => void;
+  onCartChange?: (cart: CartData) => void;
+  onCheckoutComplete?: () => void;
+  onSubmittingChange?: (isSubmitting: boolean) => void;
+} = {}) {
   const reduceMotion = useReducedMotion();
   const [cart, setCart] = useState<CartData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -262,6 +274,12 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [confirmedOrder, setConfirmedOrder] = useState<OrderData | null>(null);
+
+  function handleBackToCartClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (!onBackToCart) return;
+    event.preventDefault();
+    onBackToCart();
+  }
 
   // Customer info (pre-populated from Order Page / Cart API or User)
   const [customer, setCustomer] = useState<CustomerInfo>({
@@ -373,6 +391,14 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
         setIsLoading(false);
       });
   }, []);
+
+  useEffect(() => {
+    if (cart && onCartChange) onCartChange(cart);
+  }, [cart, onCartChange]);
+
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
 
   function clearError(key: string) {
     if (fieldErrors[key]) {
@@ -615,6 +641,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
   function handlePayPalOrderConfirmed(result: { order: OrderData; cart: CartData }) {
     setCart(result.cart);
     setConfirmedOrder(result.order);
+    onCheckoutComplete?.();
     setErrorMsg('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -670,6 +697,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
 
       setCart(result.cart);
       setConfirmedOrder(result.order);
+      onCheckoutComplete?.();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setErrorMsg(
@@ -736,10 +764,11 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
     billingComplete,
     paymentComplete,
   ].filter(Boolean).length;
+  const PageContainer = embedded ? 'div' : 'main';
 
   return (
-    <main className="min-h-screen bg-neutral-50 pb-20">
-      <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8">
+    <PageContainer className={embedded ? 'w-full' : 'min-h-screen bg-neutral-50 pb-20'}>
+      <div className={embedded ? 'w-full' : 'mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8'}>
         <AnimatePresence>
           {errorMsg && (
             <motion.div
@@ -837,7 +866,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                     <span>Print Receipt</span>
                   </button>
                   <Link
-                    href="/cart" onClick={onBackToCart}
+                    href="/cart" onClick={handleBackToCartClick}
                     className="inline-flex items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-900 transition hover:border-neutral-950"
                   >
                     View &amp; Track Orders
@@ -1063,7 +1092,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                 Browse Auto Parts →
               </Link>
               <Link
-                href="/cart" onClick={onBackToCart}
+                href="/cart" onClick={handleBackToCartClick}
                 className="inline-flex items-center rounded-xl border border-neutral-300 bg-white px-6 py-3 text-xs font-extrabold text-neutral-800 transition hover:border-neutral-950"
               >
                 Return to Order Page
@@ -1072,35 +1101,29 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
           </motion.div>
         ) : (
           <form
+            id={embedded ? 'embedded-checkout-form' : undefined}
             onSubmit={handlePlaceOrder}
             noValidate
-            className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start"
+            className={`grid grid-cols-1 gap-8 lg:items-start ${embedded ? 'lg:grid-cols-1' : 'lg:grid-cols-12'}`}
           >
             {/* Left 8 Columns: Contact, Shipping Address, Billing Address, Payment */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.42, ease: AUTOMOBILIC_EASE }}
-              className="space-y-6 lg:col-span-8"
+              className={`space-y-6 ${embedded ? 'lg:col-span-1' : 'lg:col-span-8'}`}
             >
               {/* Section 1: Customer & Contact Details */}
               <SectionCard
                 headingId="checkout-contact-heading"
                 stepNumber="01"
                 badge="Contact Details"
-                title="Customer Contact Information"
+                title="Contact Information"
                 subtitle="Enter your contact details for order confirmation and freight tracking updates."
                 icon={<IconUser className="h-5 w-5" />}
-                isComplete={contactComplete}
+                isComplete={false}
                 delay={0.04}
-                headerAction={
-                  <Link
-                    href="/cart" onClick={onBackToCart}
-                    className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11px] font-bold text-neutral-700 transition hover:border-[#eab308] hover:text-neutral-950"
-                  >
-                    ← Back to Cart
-                  </Link>
-                }
+                minimalHeader
               >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
@@ -1217,25 +1240,6 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
 
                   <div>
                     <label
-                      htmlFor="checkout-cust-company"
-                      className="block text-xs font-bold text-neutral-700"
-                    >
-                      Company / Repair Shop Name{' '}
-                      <span className="font-normal text-neutral-400">(Optional)</span>
-                    </label>
-                    <input
-                      id="checkout-cust-company"
-                      type="text"
-                      autoComplete="organization"
-                      value={customer.companyName || ''}
-                      onChange={(e) => updateCustomer('companyName', e.target.value)}
-                      placeholder="Mercer Performance Auto Repair"
-                      className={FIELD_CLASS}
-                    />
-                  </div>
-
-                  <div>
-                    <label
                       htmlFor="checkout-cust-alt-phone"
                       className="block text-xs font-bold text-neutral-700"
                     >
@@ -1251,8 +1255,79 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                       className={FIELD_CLASS}
                     />
                   </div>
+
+                  <div>
+                    <label
+                      htmlFor="checkout-cust-company"
+                      className="block text-xs font-bold text-neutral-700"
+                    >
+                      Garage Name{' '}
+                      <span className="font-normal text-neutral-400">(Optional)</span>
+                    </label>
+                    <input
+                      id="checkout-cust-company"
+                      type="text"
+                      autoComplete="organization"
+                      value={customer.companyName || ''}
+                      onChange={(e) => updateCustomer('companyName', e.target.value)}
+                      placeholder="e.g. Mercer Auto Garage"
+                      className={FIELD_CLASS}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="checkout-delivery-instructions"
+                      className="block text-xs font-bold text-neutral-700"
+                    >
+                      Delivery Instructions{' '}
+                      <span className="font-normal text-neutral-400">(Optional)</span>
+                    </label>
+                    <textarea
+                      id="checkout-delivery-instructions"
+                      rows={2}
+                      value={shippingAddress.deliveryInstructions || ''}
+                      onChange={(event) => updateShipping('deliveryInstructions', event.target.value)}
+                      placeholder="Gate code, dock hours, or preferred delivery notes"
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
                 </div>
               </SectionCard>
+
+              <AnimatePresence initial={false}>
+                {contactComplete && (
+                  <motion.div
+                    initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: AUTOMOBILIC_EASE }}
+                    className="flex justify-end"
+                  >
+                    <motion.button
+                      type="button"
+                      whileHover={reduceMotion ? undefined : { y: 1 }}
+                      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                      onClick={() =>
+                        document.getElementById('shipping-address-heading')?.scrollIntoView({
+                          behavior: reduceMotion ? 'auto' : 'smooth',
+                          block: 'start',
+                        })
+                      }
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#facc15] px-5 py-3 text-xs font-extrabold text-neutral-950 shadow-sm transition hover:bg-[#eab308]"
+                    >
+                      Continue to Shipping Address
+                      <motion.span
+                        aria-hidden="true"
+                        animate={reduceMotion ? undefined : { y: [0, 3, 0] }}
+                        transition={{ duration: 1.1, repeat: reduceMotion ? 0 : Infinity, ease: 'easeInOut' }}
+                      >
+                        ↓
+                      </motion.span>
+                    </motion.button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Section 2: Shipping Address */}
               <SectionCard
@@ -1263,6 +1338,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                 subtitle="Enter the full delivery street address and carrier contact details for freight drop-off."
                 icon={<IconMapPin className="h-5 w-5" />}
                 isComplete={shippingComplete}
+                isLocked={!contactComplete}
                 delay={0.1}
                 headerAction={
                   <button
@@ -1657,23 +1733,6 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                     </div>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="shipping-instructions"
-                      className="block text-xs font-bold text-neutral-700"
-                    >
-                      Delivery Instructions{' '}
-                      <span className="font-normal text-neutral-400">(Optional)</span>
-                    </label>
-                    <textarea
-                      id="shipping-instructions"
-                      rows={2}
-                      value={shippingAddress.deliveryInstructions || ''}
-                      onChange={(e) => updateShipping('deliveryInstructions', e.target.value)}
-                      placeholder="Gate code, dock hours, call 30 minutes prior to freight arrival..."
-                      className={TEXTAREA_CLASS}
-                    />
-                  </div>
                 </div>
               </SectionCard>
 
@@ -1686,6 +1745,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                 subtitle="Provide the billing address associated with your payment card or commercial shop account."
                 icon={<IconReceipt className="h-5 w-5" />}
                 isComplete={billingComplete}
+                isLocked={!contactComplete}
                 delay={0.14}
               >
                 {/* Same as Shipping Toggle */}
@@ -2079,6 +2139,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                 subtitle="Select your preferred payment option. All card transactions are protected with 256-bit TLS encryption."
                 icon={<IconCreditCard className="h-5 w-5" />}
                 isComplete={paymentComplete}
+                isLocked={!contactComplete}
                 delay={0.18}
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -2426,7 +2487,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
             </motion.div>
 
             {/* Right 4 Columns: Sticky Order Review & Place Order */}
-            <motion.aside
+            {!embedded && <motion.aside
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.1, ease: AUTOMOBILIC_EASE }}
@@ -2439,7 +2500,7 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                       Order Review
                     </h2>
                     <Link
-                      href="/cart" onClick={onBackToCart}
+                      href="/cart" onClick={handleBackToCartClick}
                       className="text-xs font-extrabold text-[#8a6b00] hover:underline"
                     >
                       Edit Cart
@@ -2621,10 +2682,10 @@ export function CheckoutPageClient({ onBackToCart }: { onBackToCart?: () => void
                   </a>
                 </div>
               </div>
-            </motion.aside>
+            </motion.aside>}
           </form>
         )}
       </div>
-    </main>
+    </PageContainer>
   );
 }

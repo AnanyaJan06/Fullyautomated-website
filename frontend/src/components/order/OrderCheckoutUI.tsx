@@ -480,7 +480,9 @@ interface SectionCardProps {
   subtitle: string;
   icon: ReactNode;
   isComplete?: boolean;
+  isLocked?: boolean;
   headerAction?: ReactNode;
+  minimalHeader?: boolean;
   delay?: number;
   children: ReactNode;
 }
@@ -494,7 +496,9 @@ export function SectionCard({
   subtitle,
   icon,
   isComplete = false,
+  isLocked = false,
   headerAction,
+  minimalHeader = false,
   delay = 0,
   children,
 }: SectionCardProps) {
@@ -508,6 +512,7 @@ export function SectionCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.42, delay, ease: AUTOMOBILIC_EASE }}
       className="group relative overflow-hidden rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-sm transition-shadow duration-300 hover:shadow-md sm:p-7"
+      aria-disabled={isLocked}
     >
       {/* Subtle top status hairline */}
       <div
@@ -519,6 +524,17 @@ export function SectionCard({
         }`}
       />
 
+      <div
+        aria-hidden={isLocked}
+        className={`transition-all duration-300 ${isLocked ? 'pointer-events-none select-none blur-[2px] opacity-40' : ''}`}
+      >
+      {minimalHeader ? (
+        <div className="border-b border-neutral-100 pb-4">
+          <h2 id={headingId} className="text-lg font-black tracking-tight text-neutral-900 sm:text-xl">
+            {title}
+          </h2>
+        </div>
+      ) : (
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
         <div className="flex items-start gap-3.5">
           <motion.div
@@ -561,8 +577,25 @@ export function SectionCard({
 
         {headerAction && <div className="shrink-0">{headerAction}</div>}
       </div>
+      )}
 
-      <div className="mt-5">{children}</div>
+      <div className="mt-5">
+        <fieldset disabled={isLocked} className="m-0 min-w-0 border-0 p-0">
+          {children}
+        </fieldset>
+      </div>
+      </div>
+
+      {isLocked && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/10 p-5" role="status">
+          <div className="flex items-center gap-2.5 rounded-xl border border-neutral-200 bg-white/95 px-4 py-3 text-xs font-bold text-neutral-700 shadow-sm backdrop-blur-sm">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-yellow-50 text-[#8a6b00]">
+              <IconLock className="h-4 w-4" />
+            </span>
+            Complete contact information to continue
+          </div>
+        </div>
+      )}
     </motion.section>
   );
 }

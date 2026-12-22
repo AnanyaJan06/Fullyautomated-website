@@ -100,8 +100,9 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
   const [premiumLaborWarranty, setPremiumLaborWarranty] = useState<boolean | null>(null);
   const [liftgateRequired, setLiftgateRequired] = useState<boolean | null>(null);
   const [isUpdatingOptions, setIsUpdatingOptions] = useState(false);
-  const [isProceeding, setIsProceeding] = useState(false);
   const [checkoutStarted, setCheckoutStarted] = useState(false);
+  const [checkoutComplete, setCheckoutComplete] = useState(false);
+  const [checkoutSubmitting, setCheckoutSubmitting] = useState(false);
 
   useEffect(() => {
     const cached = cartService.getCachedCart();
@@ -138,10 +139,8 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
       setErrorMsg('Please select both additional order options before checkout.');
       return;
     }
-    setIsProceeding(true);
     setErrorMsg('');
     setCheckoutStarted(true);
-    setIsProceeding(false);
   }
 
   async function handleQuantityChange(partId: string, nextQty: number) {
@@ -200,10 +199,6 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
     grandTotal: 0,
   };
 
-  if (checkoutStarted) {
-    return <CheckoutPageClient onBackToCart={() => setCheckoutStarted(false)} />;
-  }
-
   return (
     <main className="min-h-screen bg-neutral-50 pb-20">
       <div className="mx-auto max-w-[1440px] px-4 pt-6 sm:px-6 lg:px-8">
@@ -212,7 +207,7 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
           <span aria-hidden="true">/</span>
           <span className="font-semibold text-neutral-800">{pageTitle}</span>
         </nav>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-5">
+        <div className="relative mt-3 flex flex-wrap items-center gap-5">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">{pageTitle}</h1>
             <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-neutral-950 px-2.5 text-xs font-extrabold tabular-nums text-[#facc15]">
@@ -221,13 +216,13 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
           </div>
           <Link
             href="/parts"
-            className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-800 transition hover:border-neutral-900 hover:bg-neutral-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-extrabold text-neutral-800 transition hover:border-neutral-900 hover:bg-neutral-50 lg:absolute lg:left-[54%] lg:top-1/2 lg:-translate-y-1/2"
           >
             Continue Shopping <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>
-      <div className="mx-auto mt-8 max-w-[1440px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto mt-5 max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <AnimatePresence>
           {errorMsg && (
             <motion.div
@@ -252,7 +247,7 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
 
         {isLoading && items.length === 0 ? (
           <CartLoadingSkeleton />
-        ) : items.length === 0 ? (
+        ) : items.length === 0 && !checkoutStarted ? (
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -304,8 +299,34 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
           </motion.div>
         ) : (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-            {/* Left 8 Columns: Cart Items + Customer Information Section */}
-            <div className="space-y-6 lg:col-span-8">
+            {/* The left side transitions from cart editing to checkout details. */}
+            <div className={`space-y-6 ${checkoutComplete ? 'lg:col-span-12' : 'lg:col-span-8'}`}>
+              <AnimatePresence mode="wait" initial={false}>
+                {checkoutStarted ? (
+                  <motion.div
+                    key="checkout-details"
+                    initial={reduceMotion ? false : { opacity: 0, x: -14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, x: -10 }}
+                    transition={{ duration: 0.32, ease: AUTOMOBILIC_EASE }}
+                  >
+                    <CheckoutPageClient
+                      embedded
+                      onBackToCart={() => setCheckoutStarted(false)}
+                      onCartChange={setCart}
+                      onCheckoutComplete={() => setCheckoutComplete(true)}
+                      onSubmittingChange={setCheckoutSubmitting}
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="cart-items"
+                    initial={reduceMotion ? false : { opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, x: 10 }}
+                    transition={{ duration: 0.28, ease: AUTOMOBILIC_EASE }}
+                    className="space-y-6"
+                  >
               {/* Animated Cart Item Cards */}
               <AnimatePresence initial={false}>
                 {items.map((item, idx) => {
@@ -451,15 +472,17 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                   );
                 })}
               </AnimatePresence>
-
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Right 4 Columns: Sticky Order Summary */}
-            <motion.aside
+            {!checkoutComplete && <motion.aside
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.1, ease: AUTOMOBILIC_EASE }}
-              className="space-y-5 lg:sticky lg:top-6 lg:col-span-4"
+              className="space-y-5 lg:sticky lg:top-6 lg:-mt-24 lg:col-span-4"
             >
               <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm">
                 <div className="border-b border-neutral-100 bg-neutral-50/70 px-5 py-4 sm:px-6">
@@ -467,6 +490,15 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                     <h2 className="text-lg font-black tracking-tight text-neutral-900">
                       Order Summary
                     </h2>
+                    {checkoutStarted && (
+                      <button
+                        type="button"
+                        onClick={() => setCheckoutStarted(false)}
+                        className="ml-auto text-[10px] font-extrabold text-[#8a6b00] hover:underline"
+                      >
+                        Edit Cart
+                      </button>
+                    )}
                     <span className="rounded-full bg-neutral-950 px-2.5 py-0.5 text-[10px] font-extrabold text-[#facc15]">
                       {summary.totalQuantity} {summary.totalQuantity === 1 ? 'item' : 'items'}
                     </span>
@@ -477,8 +509,34 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                 <div className="p-5 sm:p-6">
 
 
+                  {checkoutStarted && (
+                    <ul className={`mb-5 space-y-2.5 border-b border-neutral-100 pb-4 pr-1 ${items.length > 4 ? 'max-h-56 overflow-y-auto' : ''}`}>
+                      {items.map((item) => (
+                        <li key={item.partId} className="flex items-center gap-2.5">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
+                            {item.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={item.image} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <span className="text-[10px] font-black text-neutral-400">OEM</span>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="line-clamp-2 text-[11px] font-bold leading-snug text-neutral-900">
+                              {item.part}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-neutral-500">Qty: {item.quantity}</p>
+                          </div>
+                          <span className="shrink-0 text-[11px] font-extrabold tabular-nums text-neutral-900">
+                            ${item.lineSubtotal.toFixed(2)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
                   {/* Price Breakdown */}
-                  <dl className="mt-5 space-y-2.5 border-t border-neutral-100 pt-4 text-xs">
+                  <dl className={`${checkoutStarted ? '' : 'mt-5 border-t border-neutral-100 pt-4'} space-y-2.5 text-xs`}>
                     <div className="flex items-center justify-between text-neutral-600">
                       <dt>Parts Subtotal ({summary.totalQuantity} items)</dt>
                       <dd className="font-bold text-neutral-900">
@@ -571,15 +629,16 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                   <motion.button
                     whileHover={reduceMotion ? undefined : { y: -1.5 }}
                     whileTap={reduceMotion ? undefined : { scale: 0.985 }}
-                    type="button"
-                    disabled={isProceeding || isUpdatingOptions}
-                    onClick={handleProceedToCheckout}
+                    type={checkoutStarted ? 'submit' : 'button'}
+                    form={checkoutStarted ? 'embedded-checkout-form' : undefined}
+                    disabled={isUpdatingOptions || checkoutSubmitting}
+                    onClick={checkoutStarted ? undefined : handleProceedToCheckout}
                     className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-5 text-xs font-extrabold uppercase tracking-wide text-neutral-950 shadow-sm transition-colors duration-200 hover:bg-[#eab308] hover:shadow-md disabled:opacity-60"
                   >
-                    {isProceeding && <IconSpinner className="h-4 w-4 text-neutral-950" />}
-                    {isProceeding
-                      ? 'Saving Details & Opening Checkout...'
-                      : `Proceed to Checkout • $${summary.grandTotal.toFixed(2)}`}
+                    {checkoutSubmitting && <IconSpinner className="h-4 w-4" />}
+                    {checkoutStarted
+                      ? checkoutSubmitting ? 'Processing Order...' : 'Continue to Payment'
+                      : `Proceed to Checkout · $${summary.grandTotal.toFixed(2)}`}
                   </motion.button>
 
                   <p className="mt-2.5 text-center text-[11px] text-neutral-500">
@@ -588,7 +647,7 @@ export function OrderPageClient({ pageTitle = 'Shopping Cart' }: { pageTitle?: s
                 </div>
               </div>
 
-            </motion.aside>
+            </motion.aside>}
           </div>
         )}
 
