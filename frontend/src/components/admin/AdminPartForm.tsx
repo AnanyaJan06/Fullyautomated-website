@@ -14,7 +14,7 @@ type Props = {
 };
 
 const inputClass =
-  'w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-4 focus:ring-[#facc15]/25';
+  'w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25';
 const labelClass = 'mb-1.5 block text-xs font-bold text-neutral-700';
 
 function isPreviewableImage(url: string): boolean {
@@ -124,7 +124,7 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-neutral-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-[#4C4D51]/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -161,8 +161,8 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
           }
         }}
       >
-        {/* Obsidian Modal Header */}
-        <header className="flex shrink-0 items-start justify-between gap-4 bg-neutral-950 px-5 py-5 text-white sm:px-7">
+        {/* Graphite Modal Header */}
+        <header className="flex shrink-0 items-start justify-between gap-4 bg-[#4C4D51] px-5 py-5 text-white sm:px-7">
           <div>
             <div className="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#facc15]">
               <span className="h-1.5 w-5 rounded-full bg-[#facc15]" />
@@ -171,7 +171,7 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
             <h2 id="part-form-title" className="mt-1.5 text-xl font-black tracking-tight text-white">
               {isEditing ? 'Edit Catalogue Part' : 'Add New Catalogue Part'}
             </h2>
-            <p className="mt-1 text-xs text-neutral-400">
+            <p className="mt-1 text-xs text-white/75">
               {isEditing
                 ? 'Update fitment specs, pricing, or media for this storefront listing.'
                 : 'Publish a verified engine or transmission assembly to your storefront.'}
@@ -182,7 +182,7 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
             onClick={onClose}
             disabled={saving}
             aria-label="Close part editor"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-neutral-300 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] disabled:opacity-50"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] disabled:opacity-50"
           >
             <IconClose className="h-4 w-4" />
           </button>

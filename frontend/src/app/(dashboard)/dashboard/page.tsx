@@ -274,7 +274,7 @@ export default function DashboardPage() {
   if (access === 'loading') {
     return (
       <main className="min-h-screen bg-[#f5f5f4]">
-        <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[272px] lg:flex-col lg:bg-neutral-950 lg:p-6">
+        <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[272px] lg:flex-col lg:bg-[#4C4D51] lg:p-6">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-white/10 animate-pulse" />
             <div className="space-y-2">
@@ -318,9 +318,9 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f5f5f4] px-4 py-12">
         <section className="w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-xl">
-          <div className="bg-neutral-950 px-6 py-5 text-white">
+          <div className="bg-[#4C4D51] px-6 py-5 text-white">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#facc15] text-base font-black text-neutral-950">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#facc15] text-base font-black text-[#2b2c2f]">
                 A
               </span>
               <span className="text-lg font-extrabold tracking-tight">
@@ -364,9 +364,9 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f5f5f4] px-4 py-12">
         <section className="w-full max-w-md overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-xl">
-          <div className="bg-neutral-950 px-6 py-5 text-white">
+          <div className="bg-[#4C4D51] px-6 py-5 text-white">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#facc15] text-base font-black text-neutral-950">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#facc15] text-base font-black text-[#2b2c2f]">
                 A
               </span>
               <span className="text-lg font-extrabold tracking-tight">
@@ -387,7 +387,7 @@ export default function DashboardPage() {
             </p>
             <Link
               href="/"
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-neutral-800"
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#4C4D51] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#3f4044]"
             >
               Return to store
             </Link>
@@ -416,8 +416,8 @@ export default function DashboardPage() {
       value: metrics.totalOrders.toLocaleString(),
       sublabel: `${activeOrdersCount.toLocaleString()} active · ${metrics.cancelledOrders.toLocaleString()} cancelled`,
       icon: <IconOrders className="h-5 w-5" />,
-      iconStyle: 'bg-neutral-950 text-[#facc15]',
-      accentBar: 'from-neutral-900 to-neutral-700',
+      iconStyle: 'bg-[#4C4D51] text-[#facc15]',
+      accentBar: 'from-[#4C4D51] to-[#68696e]',
     },
     {
       label: 'Needs Attention',
@@ -457,22 +457,22 @@ export default function DashboardPage() {
 
   return (
     <main className="min-h-screen bg-[#f5f5f4] text-neutral-900">
-      {/* Desktop Obsidian Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col border-r border-white/10 bg-neutral-950 text-white lg:flex">
-        <div className="relative flex h-[76px] items-center justify-between border-b border-white/10 px-5">
+      {/* Desktop Graphite Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col border-r border-white/15 bg-[#4C4D51] text-white lg:flex">
+        <div className="relative flex h-[76px] items-center justify-between border-b border-white/15 px-5">
           <Link
             href="/"
             aria-label="Automobilic storefront"
             className="group flex min-w-0 items-center gap-3 rounded-xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#facc15] text-lg font-black text-neutral-950 shadow-sm transition group-hover:bg-[#eab308]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#facc15] text-lg font-black text-[#2b2c2f] shadow-sm transition group-hover:bg-[#eab308]">
               A
             </span>
             <div className="min-w-0">
               <p className="truncate text-lg font-extrabold leading-none tracking-tight text-white">
                 Automobilic<span className="text-[#facc15]">.</span>
               </p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-neutral-400">
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/70">
                 Admin Console
               </p>
             </div>
@@ -516,21 +516,21 @@ export default function DashboardPage() {
           </SidebarGroup>
         </nav>
 
-        <div className="border-t border-white/10 p-4">
+        <div className="border-t border-white/15 p-4">
           <Link
             href="/"
-            className="mb-3 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs font-bold text-neutral-200 transition hover:border-[#facc15]/40 hover:bg-white/[0.08] hover:text-white"
+            className="mb-3 flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5 text-xs font-bold text-white/90 transition hover:border-[#facc15]/60 hover:bg-white/[0.14] hover:text-white"
           >
             <span>Open live storefront</span>
             <IconExternalLink className="h-3.5 w-3.5 text-[#facc15]" />
           </Link>
-          <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/10">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#facc15] text-xs font-black text-neutral-950">
+          <div className="flex items-center gap-3 rounded-xl bg-black/15 p-3 ring-1 ring-white/15">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#facc15] text-xs font-black text-[#2b2c2f]">
               {userInitials}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold text-white">{user?.fullName || 'Administrator'}</p>
-              <p className="mt-0.5 truncate text-[11px] text-neutral-400">
+              <p className="mt-0.5 truncate text-[11px] text-white/70">
                 {user?.email || 'Store administrator'}
               </p>
             </div>
@@ -539,7 +539,7 @@ export default function DashboardPage() {
               onClick={handleSignOut}
               title="Sign out"
               aria-label="Sign out"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/75 transition hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
             >
               <IconLogOut className="h-4 w-4" />
             </button>
@@ -549,22 +549,22 @@ export default function DashboardPage() {
 
       {/* Main Content Shell */}
       <div className="lg:ml-[272px]">
-        {/* Mobile & Tablet Dark Top Navigation */}
-        <div className="border-b border-white/10 bg-neutral-950 px-4 py-3.5 text-white lg:hidden">
+        {/* Mobile & Tablet Graphite Top Navigation */}
+        <div className="border-b border-white/15 bg-[#4C4D51] px-4 py-3.5 text-white lg:hidden">
           <div className="flex items-center justify-between gap-3">
             <Link
               href="/"
               aria-label="Automobilic home"
               className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#facc15] text-sm font-black text-neutral-950">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#facc15] text-sm font-black text-[#2b2c2f]">
                 A
               </span>
               <div>
                 <span className="block text-sm font-extrabold leading-none tracking-tight text-white">
                   Automobilic<span className="text-[#facc15]">.</span>
                 </span>
-                <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+                <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-white/70">
                   Admin Console
                 </span>
               </div>
@@ -576,7 +576,7 @@ export default function DashboardPage() {
                   setEditingPart(null);
                   setPartFormOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#facc15] px-3 py-1.5 text-xs font-extrabold text-neutral-950 transition hover:bg-[#eab308]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#facc15] px-3 py-1.5 text-xs font-extrabold text-[#2b2c2f] transition hover:bg-[#eab308]"
               >
                 <IconPlus className="h-3.5 w-3.5" />
                 Add part
@@ -585,7 +585,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={handleSignOut}
                 aria-label="Sign out"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-neutral-300 transition hover:bg-white/10 hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white/85 transition hover:bg-white/15 hover:text-white"
               >
                 <IconLogOut className="h-4 w-4" />
               </button>
@@ -659,11 +659,11 @@ export default function DashboardPage() {
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.4, ease: EASE_CURVE }}
-            className="relative overflow-hidden rounded-3xl bg-neutral-950 px-6 py-6 text-white shadow-lg sm:px-8 sm:py-7"
+            className="relative overflow-hidden rounded-3xl bg-[#4C4D51] px-6 py-6 text-white shadow-lg sm:px-8 sm:py-7"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-[0.07]"
+              className="pointer-events-none absolute inset-0 opacity-[0.09]"
               style={{
                 backgroundImage:
                   'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.65) 1px, transparent 0)',
@@ -672,7 +672,7 @@ export default function DashboardPage() {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#facc15]/15 blur-3xl"
+              className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#facc15]/20 blur-3xl"
             />
             <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-2xl">
@@ -683,20 +683,20 @@ export default function DashboardPage() {
                 <h1 className="mt-2.5 text-2xl font-black tracking-tight text-white sm:text-3xl">
                   Welcome back{user?.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}
                 </h1>
-                <p className="mt-1.5 text-sm leading-6 text-neutral-300">
+                <p className="mt-1.5 text-sm leading-6 text-white/80">
                   Track order fulfillment, inspect revenue totals, and keep your engine &amp; transmission catalogue accurate.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.06] p-1">
+                <div className="inline-flex rounded-xl border border-white/15 bg-black/15 p-1">
                   <button
                     type="button"
                     onClick={() => setActiveSection('orders')}
                     className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
                       activeSection === 'orders'
-                        ? 'bg-[#facc15] text-neutral-950 shadow-sm'
-                        : 'text-neutral-300 hover:text-white'
+                        ? 'bg-[#facc15] text-[#2b2c2f] shadow-sm'
+                        : 'text-white/80 hover:text-white'
                     }`}
                   >
                     <IconOrders className="h-3.5 w-3.5" />
@@ -707,8 +707,8 @@ export default function DashboardPage() {
                     onClick={() => void showCatalogue()}
                     className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-extrabold transition ${
                       activeSection === 'catalogue'
-                        ? 'bg-[#facc15] text-neutral-950 shadow-sm'
-                        : 'text-neutral-300 hover:text-white'
+                        ? 'bg-[#facc15] text-[#2b2c2f] shadow-sm'
+                        : 'text-white/80 hover:text-white'
                     }`}
                   >
                     <IconCatalogue className="h-3.5 w-3.5" />
@@ -718,7 +718,7 @@ export default function DashboardPage() {
 
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-white transition hover:border-[#facc15]/50 hover:bg-white/10 lg:hidden"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:border-[#facc15]/60 hover:bg-white/15 lg:hidden"
                 >
                   Storefront
                   <IconExternalLink className="h-3.5 w-3.5 text-[#facc15]" />
@@ -914,7 +914,7 @@ export default function DashboardPage() {
                           setOrderFilters((current) => ({ ...current, search: event.target.value }))
                         }
                         placeholder="Order #, customer name, or email"
-                        className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-3.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-4 focus:ring-[#facc15]/25"
+                        className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-3.5 text-sm font-normal normal-case tracking-normal text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
                       />
                     </div>
                   </label>
@@ -929,7 +929,7 @@ export default function DashboardPage() {
                           status: event.target.value as AdminOrderStatus | '',
                         }))
                       }
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-4 focus:ring-[#facc15]/25"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
                     >
                       <option value="">All statuses</option>
                       <option value="confirmed">Confirmed</option>
@@ -948,7 +948,7 @@ export default function DashboardPage() {
                       onChange={(event) =>
                         setOrderFilters((current) => ({ ...current, from: event.target.value }))
                       }
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-4 focus:ring-[#facc15]/25"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
                     />
                   </label>
 
@@ -960,7 +960,7 @@ export default function DashboardPage() {
                       onChange={(event) =>
                         setOrderFilters((current) => ({ ...current, to: event.target.value }))
                       }
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-neutral-900 focus:ring-4 focus:ring-[#facc15]/25"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-xs font-medium normal-case tracking-normal text-neutral-900 outline-none transition focus:border-[#4C4D51] focus:ring-4 focus:ring-[#facc15]/25"
                     />
                   </label>
 
@@ -968,7 +968,7 @@ export default function DashboardPage() {
                     <button
                       type="submit"
                       disabled={ordersLoading}
-                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-950 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 xl:flex-none"
+                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#4C4D51] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#3f4044] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 xl:flex-none"
                     >
                       {ordersLoading && (
                         <span
@@ -1010,7 +1010,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => void loadOrders(orderPage)}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-neutral-950 px-4 py-2 text-xs font-bold text-white transition hover:bg-neutral-800"
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4C4D51] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#3f4044]"
                   >
                     <IconRefresh className="h-3.5 w-3.5" />
                     Try again
@@ -1087,7 +1087,7 @@ export default function DashboardPage() {
                             <div className="flex items-center gap-3">
                               <span
                                 aria-hidden="true"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-black text-[#facc15]"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#4C4D51] text-xs font-black text-[#facc15]"
                               >
                                 {getInitials(order.customerName)}
                               </span>
@@ -1218,7 +1218,7 @@ export default function DashboardPage() {
                       catalogueLoaded.current = false;
                       void showCatalogue();
                     }}
-                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-neutral-950 px-4 py-2 text-xs font-bold text-white transition hover:bg-neutral-800"
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#4C4D51] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#3f4044]"
                   >
                     <IconRefresh className="h-3.5 w-3.5" />
                     Try again
@@ -1333,7 +1333,7 @@ export default function DashboardPage() {
                                   setPartFormOpen(true);
                                 }}
                                 aria-label={`Edit ${part.part}`}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-neutral-800 transition hover:border-neutral-900 hover:bg-neutral-950 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-neutral-800 transition hover:border-[#4C4D51] hover:bg-[#4C4D51] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15]"
                               >
                                 <IconEdit className="h-3.5 w-3.5" />
                                 Edit
@@ -1466,7 +1466,7 @@ function TableSkeletonRows({
 function SidebarGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 px-3 text-[10px] font-extrabold uppercase tracking-[0.18em] text-neutral-500">
+      <h2 className="mb-2 px-3 text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/55">
         {title}
       </h2>
       <div className="space-y-1">{children}</div>
@@ -1494,14 +1494,14 @@ function SidebarItem({
   const className = compact
     ? `inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
         active
-          ? 'bg-[#facc15] text-neutral-950 shadow-sm'
-          : 'border border-white/10 bg-white/[0.06] text-neutral-200 hover:bg-white/10'
-      } ${comingSoon ? 'opacity-45' : ''}`
+          ? 'bg-[#facc15] text-[#2b2c2f] shadow-sm'
+          : 'border border-white/15 bg-white/10 text-white/90 hover:bg-white/15'
+      } ${comingSoon ? 'opacity-50' : ''}`
     : `group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#facc15] ${
         active
-          ? 'bg-[#facc15] text-neutral-950 font-extrabold shadow-sm'
-          : 'text-neutral-300 hover:bg-white/[0.07] hover:text-white'
-      } ${comingSoon ? 'cursor-default opacity-45 hover:bg-transparent hover:text-neutral-300' : ''}`;
+          ? 'bg-[#facc15] text-[#2b2c2f] font-extrabold shadow-sm'
+          : 'text-white/85 hover:bg-white/10 hover:text-white'
+      } ${comingSoon ? 'cursor-default opacity-50 hover:bg-transparent hover:text-white/85' : ''}`;
 
   const content = (
     <>
@@ -1511,11 +1511,11 @@ function SidebarItem({
         } ${
           active
             ? compact
-              ? 'text-neutral-950'
-              : 'bg-black/10 text-neutral-950'
+              ? 'text-[#2b2c2f]'
+              : 'bg-black/10 text-[#2b2c2f]'
             : compact
-            ? 'text-neutral-400'
-            : 'bg-white/[0.06] text-neutral-400 group-hover:text-white'
+            ? 'text-white/75'
+            : 'bg-black/15 text-white/80 group-hover:bg-white/10 group-hover:text-white'
         }`}
         aria-hidden="true"
       >
@@ -1523,13 +1523,13 @@ function SidebarItem({
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {comingSoon ? (
-        <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-neutral-400">
+        <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/75">
           Soon
         </span>
       ) : count !== undefined ? (
         <span
           className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tabular-nums ${
-            active ? 'bg-neutral-950/15 text-neutral-950' : 'bg-white/10 text-neutral-200'
+            active ? 'bg-black/15 text-[#2b2c2f]' : 'bg-black/20 text-white'
           }`}
         >
           {count.toLocaleString()}
