@@ -1,13 +1,15 @@
 import { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { IPart, Part, PartCondition, PartType } from '../models/Part.model';
+import { DEFAULT_PART_PRODUCT_TYPE, IPart, Part, PartAvailability, PartCondition, PartType } from '../models/Part.model';
 import { ApiResponse } from '../utils/ApiResponse';
+import { classifyPartType } from '../utils/partType';
 
 const PART_TYPES: readonly PartType[] = ['engine', 'transmission'];
+const AVAILABILITIES: readonly PartAvailability[] = ['in stock', 'out of stock', 'backorder'];
 const CONDITIONS: readonly PartCondition[] = ['new', 'refurbished', 'used'];
 const MAX_IMAGES = 8;
 
-type ValidatedPart = Pick<IPart, 'part' | 'partType' | 'make' | 'model' | 'year' | 'condition' | 'description' | 'images' | 'price'>;
+type ValidatedPart = Omit<IPart, 'createdAt' | 'updatedAt' | 'catalogId'> & { catalogId?: string };
 
 function validatePartInput(input: unknown): { data?: ValidatedPart; error?: string } {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -22,14 +24,27 @@ function validatePartInput(input: unknown): { data?: ValidatedPart; error?: stri
     return cleaned;
   };
 
+  const catalogId = text('catalogId', 40, false) ?? text('id', 40, false);
+  const title = text('title', 250, false);
   const part = text('part', 140, true);
   const make = text('make', 80, true);
   const model = text('model', 100, true);
+  const trim = text('trim', 250, false);
   const description = text('description', 5000, false);
+  const rawProductType = body.productType ?? body.product_type;
+  const productType = typeof rawProductType === 'string' && rawProductType.trim()
+    ? rawProductType.trim()
+    : DEFAULT_PART_PRODUCT_TYPE;
+  const currency = typeof body.currency === 'string' && body.currency.trim()
+    ? body.currency.trim().toUpperCase()
+    : 'USD';
   if (!part || part.length < 2) return { error: 'Part name must be between 2 and 140 characters.' };
   if (!make) return { error: 'Make is required and must be 80 characters or fewer.' };
   if (!model) return { error: 'Model is required and must be 100 characters or fewer.' };
-  if (typeof body.partType !== 'string' || !PART_TYPES.includes(body.partType as PartType)) {
+  const partType = typeof body.partType === 'string' && PART_TYPES.includes(body.partType as PartType)
+    ? body.partType as PartType
+    : classifyPartType(part, `${title || ''} ${description || ''}`);
+  if (!partType) {
     return { error: 'Part type must be engine or transmission.' };
   }
   if (!Number.isSafeInteger(body.year) || Number(body.year) < 1886 || Number(body.year) > 2100) {
@@ -37,6 +52,17 @@ function validatePartInput(input: unknown): { data?: ValidatedPart; error?: stri
   }
   if (typeof body.condition !== 'string' || !CONDITIONS.includes(body.condition as PartCondition)) {
     return { error: 'Condition must be new, refurbished, or used.' };
+  }
+  const availability = typeof body.availability === 'string' && AVAILABILITIES.includes(body.availability.toLowerCase() as PartAvailability)
+    ? body.availability.toLowerCase() as PartAvailability
+    : body.availability === undefined
+      ? 'in stock'
+      : null;
+  if (!availability) return { error: 'Availability must be in stock, out of stock, or backorder.' };
+  if (currency !== 'USD') return { error: 'This storefront currently supports USD prices only.' };
+  if (productType.length > 120) return { error: 'Product type must be 120 characters or fewer.' };
+  if (catalogId !== undefined && (catalogId.length < 3 || catalogId.length > 40)) {
+    return { error: 'Catalogue ID must be between 3 and 40 characters.' };
   }
   if (typeof body.price !== 'number' || !Number.isFinite(body.price) || body.price < 0 || body.price > 10_000_000) {
     return { error: 'Price must be a number between 0 and 10,000,000.' };
@@ -74,12 +100,18 @@ function validatePartInput(input: unknown): { data?: ValidatedPart; error?: stri
 
   return {
     data: {
+      catalogId: catalogId?.toUpperCase(),
+      title: title || [part, body.year, make, model, trim].filter(Boolean).join(' - '),
       part,
-      partType: body.partType as PartType,
+      partType,
       make,
       model,
+      trim,
       year: Number(body.year),
+      currency,
+      availability,
       condition: body.condition as PartCondition,
+      productType,
       description: description ?? '',
       images: [...new Set(normalizedImages)],
       price: body.price,
@@ -87,15 +119,23 @@ function validatePartInput(input: unknown): { data?: ValidatedPart; error?: stri
   };
 }
 
-function serializePart(part: { _id: unknown } & ValidatedPart & { createdAt: Date; updatedAt: Date }) {
+function serializePart(part: { _id: unknown } & Partial<ValidatedPart> & { createdAt: Date; updatedAt: Date }) {
+  const partType = part.partType ?? 'engine';
   return {
     id: String(part._id),
+    catalogId: part.catalogId || `AUTO${String(part._id).slice(-6).toUpperCase()}`,
+    title: part.title || [part.part, part.year, part.make, part.model, part.trim].filter(Boolean).join(' - '),
     part: part.part,
-    partType: part.partType,
+    partType,
     make: part.make,
     model: part.model,
+    trim: part.trim || '',
     year: part.year,
+    currency: part.currency || 'USD',
+    availability: part.availability || 'in stock',
     condition: part.condition,
+    productType: part.productType || DEFAULT_PART_PRODUCT_TYPE,
+    product_type: part.productType || DEFAULT_PART_PRODUCT_TYPE,
     description: part.description,
     images: part.images,
     price: part.price,
@@ -134,7 +174,7 @@ export const updateAdminPart = async (req: Request, res: Response, next: NextFun
     const part = await Part.findByIdAndUpdate(id, result.data, {
       new: true,
       runValidators: true,
-    }).select('part partType make model year condition description images price createdAt updatedAt');
+    }).select('catalogId title part partType make model trim year currency availability condition productType description images price createdAt updatedAt');
     if (!part) {
       ApiResponse.error(res, 'Catalogue part not found.', 404);
       return;

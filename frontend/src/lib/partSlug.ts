@@ -27,8 +27,8 @@ export function createPartsPath(filters: {
   return segments.length ? `/parts/${segments.join('/')}` : '/parts';
 }
 
-export function createPartSlug(part: Pick<DatabasePart, 'id' | 'part'>): string {
-  const name = slugify(part.part) || 'auto-part';
+export function createPartSlug(part: Pick<DatabasePart, 'id' | 'part'> & Partial<Pick<DatabasePart, 'title'>>): string {
+  const name = slugify(part.title || part.part) || 'auto-part';
   return `${name}--${part.id}`;
 }
 

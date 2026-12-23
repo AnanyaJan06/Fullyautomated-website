@@ -9,10 +9,14 @@ export function AddToCartButton({
   item,
   priceOnIdle,
   priceButtonStyle = 'yellow',
+  disabled = false,
+  disabledLabel = 'Unavailable',
 }: {
   item: AddCartItemPayload;
   priceOnIdle?: number;
   priceButtonStyle?: 'yellow' | 'neutral';
+  disabled?: boolean;
+  disabledLabel?: string;
 }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'added' | 'error'>('idle');
 
@@ -45,7 +49,7 @@ export function AddToCartButton({
             ) : (
               <button
                 type="button"
-                disabled={status === 'loading'}
+                disabled={status === 'loading' || disabled}
                 onClick={handleAddToCart}
                 aria-label={status === 'loading' ? 'Adding item to cart' : 'Add to cart'}
                 aria-live="polite"
@@ -78,7 +82,7 @@ export function AddToCartButton({
                     />
                   </svg>
                 )}
-                {status !== 'loading' && <span>Add to Cart</span>}
+                {status !== 'loading' && <span>{disabled ? disabledLabel : 'Add to Cart'}</span>}
               </button>
             )}
           </div>
@@ -109,7 +113,7 @@ export function AddToCartButton({
     <div>
       <button
         type="button"
-        disabled={status === 'loading'}
+        disabled={status === 'loading' || disabled}
         onClick={handleAddToCart}
         aria-label={status === 'loading' ? 'Adding item to cart' : 'Add to cart'}
         aria-live="polite"

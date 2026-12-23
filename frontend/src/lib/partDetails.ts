@@ -23,7 +23,7 @@ export async function generatePartMetadata(slug: string): Promise<Metadata> {
   const fitment = [part.year, part.make, part.model].filter(Boolean).join(' ');
 
   return {
-    title: `${part.part} | Automobilic`,
+    title: `${part.title || part.part} | Automobilic`,
     description: `${part.part} for ${fitment}. Check fitment, product details, and current price at Automobilic.`,
     alternates: { canonical: createPartDetailsPath(part) },
   };

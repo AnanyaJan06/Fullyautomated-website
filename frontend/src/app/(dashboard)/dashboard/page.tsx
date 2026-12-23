@@ -1076,7 +1076,7 @@ export default function DashboardPage() {
                                   {previewImage ? (
                                     <img
                                       src={previewImage}
-                                      alt={part.part}
+                                      alt={part.title || part.part}
                                       className="h-full w-full object-cover"
                                     />
                                   ) : (
@@ -1085,8 +1085,9 @@ export default function DashboardPage() {
                                 </div>
                                 <div className="min-w-0">
                                   <p className="truncate text-sm font-bold text-neutral-900">
-                                    {part.part}
+                                    {part.title || part.part}
                                   </p>
+                                  <p className="mt-1 truncate text-[10px] font-medium text-neutral-500">{part.catalogId || 'Catalogue ID pending'}</p>
                                   <span className="mt-1 inline-flex items-center rounded-md bg-neutral-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-600">
                                     {part.partType || 'Part'}
                                   </span>

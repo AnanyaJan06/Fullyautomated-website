@@ -61,12 +61,18 @@ export interface IOrderAddress {
 
 export interface IOrderItem {
   partId: string;
+  catalogId?: string;
+  title?: string;
   part: string;
   partType?: string;
   sku: string;
   make?: string;
   model?: string;
+  trim?: string;
   year?: number;
+  currency?: string;
+  availability?: string;
+  productType?: string;
   condition: PartCondition;
   category?: string;
   description?: string;
@@ -151,13 +157,19 @@ const OrderAddressSchema = new Schema<IOrderAddress>(
 
 const OrderItemSchema = new Schema<IOrderItem>(
   {
+    catalogId: { type: String, trim: true, uppercase: true },
+    title: { type: String, trim: true },
     partId: { type: String, required: true, trim: true },
     part: { type: String, required: true, trim: true },
     partType: { type: String, trim: true },
     sku: { type: String, required: true, trim: true },
     make: { type: String, trim: true },
     model: { type: String, trim: true },
+    trim: { type: String, trim: true },
     year: { type: Number },
+    currency: { type: String, trim: true, uppercase: true, default: 'USD' },
+    availability: { type: String, trim: true, lowercase: true },
+    productType: { type: String, trim: true },
     condition: {
       type: String,
       enum: ['new', 'refurbished', 'used'],

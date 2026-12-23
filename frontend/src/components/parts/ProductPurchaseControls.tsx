@@ -13,7 +13,7 @@ export function ProductPurchaseControls({ item }: { item: AddCartItemPayload }) 
     <div>
       <div className="flex items-stretch gap-2.5">
         <div className="min-w-0 flex-1">
-          <AddToCartButton item={{ ...item, quantity }} />
+          <AddToCartButton item={{ ...item, quantity }} disabled={item.availability === 'out of stock'} disabledLabel="Out of stock" />
         </div>
         <div role="group" aria-label="Product quantity" className="flex h-11 shrink-0 items-center overflow-hidden rounded-lg border border-neutral-300 bg-white">
           <button

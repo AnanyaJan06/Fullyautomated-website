@@ -80,7 +80,7 @@ export default async function PartDetailsPage({ slug, pathname = '/parts' }: Par
             </>
           )}
           <span aria-hidden="true" className="text-neutral-300">/</span>
-          <span className="font-semibold text-neutral-900" aria-current="page">{part.part}</span>
+          <span className="font-semibold text-neutral-900" aria-current="page">{part.title || part.part}</span>
         </nav>
 
         <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6">
@@ -93,7 +93,7 @@ export default async function PartDetailsPage({ slug, pathname = '/parts' }: Par
               <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-5">
                 <PartImageGallery
                   images={images}
-                  title={part.part}
+                  title={part.title || part.part}
                   subtitle={`${fitment} - ${category}`}
                   fallbackMark={category}
                   priority
@@ -106,7 +106,7 @@ export default async function PartDetailsPage({ slug, pathname = '/parts' }: Par
               <span className="rounded-md bg-neutral-950 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{part.condition}</span>
               <span className="rounded-md bg-[#fef9c3] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#806000]">{category}</span>
             </div>
-            <h1 className="mt-3 sm:mt-4 break-words text-xl font-black leading-tight tracking-tight text-neutral-950 sm:text-2xl md:text-3xl">{part.part}</h1>
+            <h1 className="mt-3 sm:mt-4 break-words text-xl font-black leading-tight tracking-tight text-neutral-950 sm:text-2xl md:text-3xl">{part.title || part.part}</h1>
             <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4 shrink-0"><path d="m5 10 3.2 3.2L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
               <span className="truncate">Fits {fitment}</span>
@@ -129,11 +129,13 @@ export default async function PartDetailsPage({ slug, pathname = '/parts' }: Par
               <aside className="min-w-0 h-fit overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm lg:col-span-2 2xl:col-span-1">
             <div className="p-4 sm:p-6 xl:p-3">
               <div className="flex justify-end">
-                <p className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">${part.price.toFixed(2)}</p>
+                <p className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">{new Intl.NumberFormat('en-US', { style: 'currency', currency: part.currency || 'USD' }).format(part.price)}</p>
               </div>
               <dl className="mt-5 divide-y divide-neutral-100 border-y border-neutral-100 text-xs">
                 <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Part type</dt><dd className="text-right text-neutral-800">{category}</dd></div>
                 <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Condition</dt><dd className="capitalize text-neutral-800">{part.condition}</dd></div>
+                <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Availability</dt><dd className="capitalize text-neutral-800">{part.availability || 'in stock'}</dd></div>
+                <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Catalogue ID</dt><dd className="text-right text-neutral-800">{part.catalogId || '—'}</dd></div>
                 <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Vehicle</dt><dd className="break-words text-right text-neutral-800">{fitment}</dd></div>
                 <div className="flex justify-between gap-3 py-3"><dt className="shrink-0 font-semibold text-neutral-600">Shipping</dt><dd className="text-right font-semibold text-neutral-900">$80.00</dd></div>
               </dl>
@@ -141,11 +143,17 @@ export default async function PartDetailsPage({ slug, pathname = '/parts' }: Par
                 <ProductPurchaseControls
                   item={{
                     partId: part.id,
-                    part: part.part,
+                    catalogId: part.catalogId,
+                    title: part.title,
+                    part: part.title || part.part,
                     partType: part.partType,
                     make: part.make,
                     model: part.model,
+                    trim: part.trim,
                     year: part.year,
+                    currency: part.currency,
+                    availability: part.availability,
+                    productType: part.productType,
                     condition: part.condition,
                     category,
                     description: part.description,

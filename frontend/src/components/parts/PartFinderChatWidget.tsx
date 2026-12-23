@@ -118,10 +118,10 @@ function PartResult({ part }: { part: DatabasePart }) {
   return (
     <article className="rounded-xl border border-neutral-200 bg-white p-3 text-neutral-900">
       <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">{category} · {part.condition}</p>
-      <h4 className="mt-1 text-sm font-extrabold leading-5">{part.part}</h4>
-      <p className="mt-1 text-xs text-neutral-600">{part.year} {part.make} {part.model}</p>
+      <h4 className="mt-1 text-sm font-extrabold leading-5">{part.title || part.part}</h4>
+      <p className="mt-1 text-xs text-neutral-600">{part.year} {part.make} {part.model}{part.trim ? ` · ${part.trim}` : ''}</p>
       <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="text-sm font-black">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(part.price)}</span>
+        <span className="text-sm font-black">{new Intl.NumberFormat('en-US', { style: 'currency', currency: part.currency || 'USD' }).format(part.price)}</span>
         <Link href={createPartDetailsPath(part)} className="rounded-md bg-[#facc15] px-3 py-2 text-xs font-extrabold text-neutral-950 hover:bg-[#eab308]">View part</Link>
       </div>
     </article>

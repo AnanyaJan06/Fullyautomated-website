@@ -14,11 +14,17 @@ type SearchPartsInput = {
 };
 type AssistantPart = {
   id: string;
+  catalogId: string;
+  title: string;
   part: string;
   partType: PartType;
   make: string;
   model: string;
+  trim: string;
   year: number;
+  currency: string;
+  availability: string;
+  productType: string;
   condition: string;
   description: string;
   images: string[];
@@ -90,27 +96,34 @@ async function searchCatalog(input: SearchPartsInput): Promise<AssistantPart[]> 
     model: { $regex: `^${escapeRegex(input.model)}$`, $options: 'i' },
     year: input.year,
     partType: input.partType,
+    availability: { $ne: 'out of stock' },
   };
   const keywords = (input.keywords ?? '').trim().split(/\s+/).filter((word) => word.length > 1).slice(0, 5);
   if (keywords.length) {
     filter.$and = keywords.map((word) => {
       const regex = new RegExp(escapeRegex(word), 'i');
-      return { $or: [{ part: regex }, { description: regex }] };
+      return { $or: [{ part: regex }, { title: regex }, { trim: regex }, { description: regex }] };
     });
   }
 
   const rows = await Part.find(filter)
-    .select('part partType make model year condition description images price')
+    .select('catalogId title part partType make model trim year currency availability condition productType description images price')
     .sort({ createdAt: -1, _id: -1 })
     .limit(5)
     .lean();
   return rows.map((part) => ({
     id: String(part._id),
+    catalogId: part.catalogId || `AUTO${String(part._id).slice(-6).toUpperCase()}`,
+    title: part.title || part.part,
     part: part.part,
     partType: part.partType,
     make: part.make,
     model: part.model,
+    trim: part.trim || '',
     year: part.year,
+    currency: part.currency || 'USD',
+    availability: part.availability || 'in stock',
+    productType: part.productType || 'Auto Parts & Accessories',
     condition: part.condition,
     description: part.description || '',
     images: part.images ?? [],

@@ -7,10 +7,10 @@ const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 24;
 const MAX_PAGE_NUMBER = 10_000;
 const MAX_SEARCH_LENGTH = 100;
-const PART_FIELDS = 'part partType make model year condition description images price createdAt updatedAt';
+const PART_FIELDS = 'catalogId title part partType make model trim year currency availability condition productType description images price createdAt updatedAt';
 type PartSearchDocument = Pick<
   IPart,
-  'part' | 'partType' | 'make' | 'model' | 'year' | 'condition' | 'description' | 'images' | 'price' | 'createdAt' | 'updatedAt'
+  'catalogId' | 'title' | 'part' | 'partType' | 'make' | 'model' | 'trim' | 'year' | 'currency' | 'availability' | 'productType' | 'condition' | 'description' | 'images' | 'price' | 'createdAt' | 'updatedAt'
 > & { _id: unknown };
 
 const SEARCHABLE_PART_TYPES = ['engine', 'transmission'] as const;
@@ -101,11 +101,18 @@ function resolvePartImages(doc: PartSearchDocument): string[] {
 function serializePart(doc: PartSearchDocument) {
   return {
     id: String(doc._id),
+    catalogId: doc.catalogId || `AUTO${String(doc._id).slice(-6).toUpperCase()}`,
+    title: doc.title || [doc.part, doc.year, doc.make, doc.model, doc.trim].filter(Boolean).join(' - '),
     part: doc.part,
     partType: doc.partType,
     make: doc.make,
     model: doc.model,
+    trim: doc.trim || '',
     year: doc.year,
+    currency: doc.currency || 'USD',
+    availability: doc.availability || 'in stock',
+    productType: doc.productType || 'Auto Parts & Accessories',
+    product_type: doc.productType || 'Auto Parts & Accessories',
     condition: doc.condition,
     description: doc.description || '',
     images: resolvePartImages(doc),
@@ -361,8 +368,11 @@ export const searchParts = async (
       andConditions.push({
         $or: [
           { part: regex },
+          { title: regex },
+          { catalogId: regex },
           { make: regex },
           { model: regex },
+          { trim: regex },
           { description: regex },
         ],
       });
@@ -387,7 +397,7 @@ export const searchParts = async (
         mongoSort = { year: 1, createdAt: -1, _id: -1 };
         break;
       case 'name-asc':
-        mongoSort = { part: 1, _id: -1 };
+        mongoSort = { title: 1, part: 1, _id: -1 };
         break;
       case 'newest':
       default:

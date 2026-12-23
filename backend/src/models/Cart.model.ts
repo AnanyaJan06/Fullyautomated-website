@@ -17,12 +17,18 @@ export interface ICartCustomerInfo {
 
 export interface ICartItem {
   partId: string;
+  catalogId?: string;
+  title?: string;
   part: string;
   partType?: string;
   sku?: string;
   make?: string;
   model?: string;
+  trim?: string;
   year?: number;
+  currency?: string;
+  availability?: string;
+  productType?: string;
   condition: PartCondition;
   category?: string;
   description?: string;
@@ -69,6 +75,8 @@ const CartCustomerInfoSchema = new Schema<ICartCustomerInfo>(
 
 const CartItemSchema = new Schema<ICartItem>(
   {
+    catalogId: { type: String, trim: true, uppercase: true },
+    title: { type: String, trim: true },
     partId: {
       type: String,
       required: true,
@@ -95,9 +103,13 @@ const CartItemSchema = new Schema<ICartItem>(
       type: String,
       trim: true,
     },
+    trim: { type: String, trim: true },
     year: {
       type: Number,
     },
+    currency: { type: String, trim: true, uppercase: true, default: 'USD' },
+    availability: { type: String, trim: true, lowercase: true },
+    productType: { type: String, trim: true },
     condition: {
       type: String,
       enum: ['new', 'refurbished', 'used'],

@@ -104,6 +104,7 @@ export interface AutomationTask {
 
 export type PartCondition = 'new' | 'refurbished' | 'used';
 export type PartType = 'engine' | 'transmission';
+export type PartAvailability = 'in stock' | 'out of stock' | 'backorder';
 export type PartSortOption =
   | 'newest'
   | 'price-asc'
@@ -114,11 +115,18 @@ export type PartSortOption =
 
 export interface DatabasePart {
   id: string;
+  catalogId?: string;
+  title: string;
   part: string;
   partType?: PartType;
   make: string;
   model: string;
+  trim?: string;
   year: number;
+  currency: string;
+  availability: PartAvailability;
+  productType: string;
+  product_type?: string;
   condition: PartCondition;
   description: string;
   images: string[];
@@ -129,7 +137,7 @@ export interface DatabasePart {
 
 export type AdminPartPayload = Pick<
   DatabasePart,
-  'part' | 'partType' | 'make' | 'model' | 'year' | 'condition' | 'description' | 'images' | 'price'
+  'catalogId' | 'title' | 'part' | 'partType' | 'make' | 'model' | 'trim' | 'year' | 'currency' | 'availability' | 'productType' | 'condition' | 'description' | 'images' | 'price'
 >;
 
 export interface PartSearchOptions {
@@ -181,12 +189,18 @@ export type WarrantyPlanType = 'standard' | 'extended_3yr' | 'lifetime_pro';
 
 export interface CartItem {
   partId: string;
+  catalogId?: string;
+  title?: string;
   part: string;
   partType?: PartType | string;
   sku: string;
   make?: string;
   model?: string;
+  trim?: string;
   year?: number;
+  currency?: string;
+  availability?: PartAvailability;
+  productType?: string;
   condition: PartCondition;
   category?: string;
   description?: string;
@@ -345,12 +359,18 @@ export interface CreateOrderPayload {
 
 export interface AddCartItemPayload {
   partId: string;
+  catalogId?: string;
+  title?: string;
   part: string;
   partType?: PartType | string;
   sku?: string;
   make?: string;
   model?: string;
+  trim?: string;
   year?: number;
+  currency?: string;
+  availability?: PartAvailability;
+  productType?: string;
   condition?: PartCondition;
   category?: string;
   description?: string;

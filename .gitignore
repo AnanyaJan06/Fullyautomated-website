@@ -10,6 +10,8 @@ out/
 # Backend build output
 dist/
 build/
+backend/data/
+backend/parts-import-errors.csv
 
 # Environment variables
 .env

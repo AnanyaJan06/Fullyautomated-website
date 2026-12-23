@@ -61,11 +61,14 @@ export function DatabaseProductCard({
     >
       <div>
         {/* 1. New / Refurbished badge at top */}
-        <div className="mb-2.5 flex items-center justify-start">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
           <span className={cardVariant === 'neutral'
             ? 'text-[10px] font-medium capitalize text-neutral-500'
             : 'rounded bg-[#facc15] px-2 py-0.5 text-[10px] font-normal capitalize tracking-normal text-neutral-950'}>
             {product.condition}
+          </span>
+          <span className={`text-[10px] font-bold ${product.availability === 'out of stock' ? 'text-red-600' : product.availability === 'backorder' ? 'text-amber-700' : 'text-emerald-700'}`}>
+            {product.availability || 'in stock'}
           </span>
         </div>
 
@@ -105,7 +108,7 @@ export function DatabaseProductCard({
             prefetch={false}
             className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#eab308]"
           >
-            {fitment || category}
+            {product.title || fitment || category}
           </Link>
         </h3>
       </div>
@@ -114,14 +117,22 @@ export function DatabaseProductCard({
       <div className="mt-3 border-t border-neutral-100 pt-2.5">
         <AddToCartButton
           priceOnIdle={product.price}
+          disabled={product.availability === 'out of stock'}
+          disabledLabel="Out of stock"
           priceButtonStyle={priceButtonStyle ?? (cardVariant === 'neutral' ? 'neutral' : 'yellow')}
           item={{
             partId: product.id,
-            part: product.part,
+            catalogId: product.catalogId,
+            title: product.title,
+            part: product.title || product.part,
             partType: product.partType,
             make: product.make,
             model: product.model,
+            trim: product.trim,
             year: product.year,
+            currency: product.currency,
+            availability: product.availability,
+            productType: product.productType,
             condition: product.condition,
             category,
             description: product.description,

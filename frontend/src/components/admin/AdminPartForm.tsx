@@ -26,6 +26,10 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
   const isEditing = Boolean(part);
   const dialogRef = useRef<HTMLElement>(null);
   const [name, setName] = useState(part?.part ?? '');
+  const [catalogId, setCatalogId] = useState(part?.catalogId ?? '');
+  const [title, setTitle] = useState(part?.title ?? '');
+  const [trim, setTrim] = useState(part?.trim ?? '');
+  const [availability, setAvailability] = useState(part?.availability ?? 'in stock');
   const [partType, setPartType] = useState<'engine' | 'transmission'>(part?.partType ?? 'engine');
   const [make, setMake] = useState(part?.make ?? '');
   const [model, setModel] = useState(part?.model ?? '');
@@ -93,11 +97,17 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
     }
 
     const payload: AdminPartPayload = {
+      catalogId: catalogId.trim() || undefined,
+      title: title.trim(),
       part: name.trim(),
       partType,
       make: make.trim(),
       model: model.trim(),
+      trim: trim.trim(),
       year: numericYear,
+      currency: 'USD',
+      availability,
+      productType: part?.productType ?? 'Auto Parts & Accessories',
       condition,
       price: numericPrice,
       description: description.trim(),
@@ -205,6 +215,14 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
                 Part Details
               </legend>
               <div className="mt-2 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} htmlFor="admin-catalog-id">Catalogue ID</label>
+                  <input id="admin-catalog-id" className={inputClass} maxLength={40} value={catalogId} onChange={(event) => setCatalogId(event.target.value)} placeholder="AUTO000001" />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-product-title">Product title</label>
+                  <input id="admin-product-title" className={inputClass} maxLength={250} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Auto generated if blank" />
+                </div>
                 <div className="sm:col-span-2">
                   <label className={labelClass} htmlFor="admin-part-name">
                     Part name
@@ -304,6 +322,18 @@ export function AdminPartForm({ part, onClose, onSaved }: Props) {
                     value={year}
                     onChange={(event) => setYear(event.target.value)}
                   />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-trim">Trim / engine</label>
+                  <input id="admin-part-trim" className={inputClass} maxLength={250} value={trim} onChange={(event) => setTrim(event.target.value)} placeholder="6-226" />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="admin-part-availability">Availability</label>
+                  <select id="admin-part-availability" className={inputClass} value={availability} onChange={(event) => setAvailability(event.target.value as typeof availability)}>
+                    <option value="in stock">In stock</option>
+                    <option value="out of stock">Out of stock</option>
+                    <option value="backorder">Backorder</option>
+                  </select>
                 </div>
                 <div>
                   <label className={labelClass} htmlFor="admin-part-price">

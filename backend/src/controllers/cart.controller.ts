@@ -112,12 +112,18 @@ export async function findOrCreateCart(req: Request): Promise<CartDocument> {
 export function serializeCart(cart: CartDocument) {
   const items = cart.items.map((item) => ({
     partId: item.partId,
+    catalogId: item.catalogId || '',
+    title: item.title || item.part,
     part: item.part,
     partType: item.partType || '',
     sku: item.sku || `GU-${item.partId.slice(-6).toUpperCase()}`,
     make: item.make || '',
     model: item.model || '',
+    trim: item.trim || '',
     year: item.year,
+    currency: item.currency || 'USD',
+    availability: item.availability || 'in stock',
+    productType: item.productType || 'Auto Parts & Accessories',
     condition: item.condition || 'new',
     category: item.category || 'Auto Part',
     description: item.description || '',
@@ -201,12 +207,18 @@ export const addItemToCart = async (
   try {
     const {
       partId,
+      catalogId,
+      title,
       part,
       partType,
       sku,
       make,
       model,
+      trim,
       year,
+      currency,
+      availability,
+      productType,
       condition,
       category,
       description,
@@ -231,14 +243,24 @@ export const addItemToCart = async (
     if (mongoose.Types.ObjectId.isValid(partId)) {
       const dbPart = await Part.findById(partId);
       if (dbPart) {
+        if (dbPart.availability === 'out of stock') {
+          ApiResponse.error(res, 'This part is currently out of stock.', 409);
+          return;
+        }
         itemData = {
           partId: String(dbPart._id),
-          part: dbPart.part,
+          catalogId: dbPart.catalogId,
+          title: dbPart.title,
+          part: dbPart.title || dbPart.part,
           partType: dbPart.partType || (typeof partType === 'string' ? partType.trim() : ''),
-          sku: sku || `DB-${String(dbPart._id).slice(-6).toUpperCase()}`,
+          sku: dbPart.catalogId || sku || `DB-${String(dbPart._id).slice(-6).toUpperCase()}`,
           make: dbPart.make,
           model: dbPart.model,
+          trim: dbPart.trim,
           year: dbPart.year,
+          currency: dbPart.currency || 'USD',
+          availability: dbPart.availability,
+          productType: dbPart.productType,
           condition: dbPart.condition,
           category: category || `${dbPart.make} OEM / Performance Part`,
           description: dbPart.description || '',
@@ -267,6 +289,8 @@ export const addItemToCart = async (
 
       itemData = {
         partId: partId.trim(),
+        catalogId: typeof catalogId === 'string' ? catalogId.trim() : '',
+        title: typeof title === 'string' ? title.trim() : part.trim(),
         part: part.trim(),
         partType: typeof partType === 'string' ? partType.trim() : '',
         sku:
@@ -275,7 +299,11 @@ export const addItemToCart = async (
             : `GU-${partId.trim().toUpperCase()}`,
         make: typeof make === 'string' ? make.trim() : '',
         model: typeof model === 'string' ? model.trim() : '',
+        trim: typeof trim === 'string' ? trim.trim() : '',
         year: year ? Number(year) : undefined,
+        currency: typeof currency === 'string' ? currency.trim().toUpperCase() : 'USD',
+        availability: typeof availability === 'string' ? availability.trim().toLowerCase() : 'in stock',
+        productType: typeof productType === 'string' ? productType.trim() : 'Auto Parts & Accessories',
         condition: validCondition,
         category: typeof category === 'string' ? category.trim() : 'Auto Part',
         description: typeof description === 'string' ? description.trim() : '',

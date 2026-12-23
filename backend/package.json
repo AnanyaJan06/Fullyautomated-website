@@ -10,6 +10,7 @@
     "dev": "tsx watch src/server.ts",
     "migrate:part-types": "tsx src/scripts/migratePartTypes.ts",
     "migrate:part-descriptions": "tsx src/scripts/migratePartDescriptions.ts",
+    "import:parts": "tsx src/scripts/importPartsCsv.ts",
     "seed:parts": "tsx src/scripts/seedParts.ts",
     "seed:engine-parts": "tsx src/scripts/seedEngineParts.ts",
     "promote:admin": "tsx src/scripts/promoteAdmin.ts",

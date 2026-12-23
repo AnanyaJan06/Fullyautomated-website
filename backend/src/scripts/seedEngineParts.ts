@@ -3,7 +3,7 @@ import { connectDB } from '../config/db';
 import { IPart, Part } from '../models/Part.model';
 import { logger } from '../utils/logger';
 
-type SeedEnginePart = Omit<IPart, 'createdAt' | 'updatedAt'>;
+type SeedEnginePart = Omit<IPart, 'createdAt' | 'updatedAt' | 'catalogId' | 'title' | 'currency' | 'availability' | 'productType'>;
 
 const engineImages = [
   '/images/parts/engine-template1.webp',
@@ -62,8 +62,13 @@ async function seedEngineParts(): Promise<void> {
     const result = await Part.bulkWrite(
       ENGINE_PARTS.map((item) => ({
         updateOne: {
-          filter: { part: item.part, make: item.make, model: item.model, year: item.year },
-          update: { $set: item },
+          filter: {
+            $or: [
+              { part: 'Engine', trim: item.part, make: item.make, model: item.model, year: item.year },
+              { part: item.part, make: item.make, model: item.model, year: item.year },
+            ],
+          },
+          update: { $set: { ...item, part: 'Engine', trim: item.part, title: ['Engine', item.year, item.make, item.model, item.part].join(' - '), currency: 'USD', availability: 'in stock', productType: 'Auto Parts & Accessories' } },
           upsert: true,
         },
       })),

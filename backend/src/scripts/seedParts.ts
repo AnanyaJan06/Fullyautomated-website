@@ -3,7 +3,7 @@ import { connectDB } from '../config/db';
 import { Part, IPart } from '../models/Part.model';
 import { logger } from '../utils/logger';
 
-type SeedPartItem = Omit<IPart, 'createdAt' | 'updatedAt' | 'partType'>;
+type SeedPartItem = Omit<IPart, 'createdAt' | 'updatedAt' | 'partType' | 'catalogId'> & { catalogId?: string };
 
 const ENGINE_PRODUCTS = [
   ['Engine Long Block Assembly', 'Complete remanufactured long block with inspected cylinder head, crankshaft, pistons, and timing components.', 4200],
@@ -60,7 +60,9 @@ function buildPartImages(gallery: readonly string[], offset: number): string[] {
 const GENERATED_PARTS: (SeedPartItem & { partType: 'engine' | 'transmission' })[] = [
   ...ENGINE_PRODUCTS.flatMap(([name, description, price], productIndex) =>
     VEHICLES.map((vehicle, vehicleIndex) => ({
-      part: `${vehicle.make} ${vehicle.model} ${name}`,
+      title: `Engine - ${vehicle.year - (productIndex % 3)} - ${vehicle.make} - ${vehicle.model} - ${name}`,
+      part: 'Engine',
+      trim: name,
       partType: 'engine' as const,
       description,
       year: vehicle.year - (productIndex % 3),
@@ -68,12 +70,15 @@ const GENERATED_PARTS: (SeedPartItem & { partType: 'engine' | 'transmission' })[
       model: vehicle.model,
       price: price + vehicleIndex * 25,
       condition: productIndex % 4 === 0 ? 'refurbished' as const : 'new' as const,
+      currency: 'USD', availability: 'in stock' as const, productType: 'Auto Parts & Accessories',
       images: buildPartImages(ENGINE_IMAGE_GALLERY, productIndex + vehicleIndex),
     }))
   ),
   ...TRANSMISSION_PRODUCTS.flatMap(([name, description, price], productIndex) =>
     VEHICLES.map((vehicle, vehicleIndex) => ({
-      part: `${vehicle.make} ${vehicle.model} ${name}`,
+      title: `Transmission - ${vehicle.year - (productIndex % 3)} - ${vehicle.make} - ${vehicle.model} - ${name}`,
+      part: 'Transmission',
+      trim: name,
       partType: 'transmission' as const,
       description,
       year: vehicle.year - (productIndex % 3),
@@ -81,6 +86,7 @@ const GENERATED_PARTS: (SeedPartItem & { partType: 'engine' | 'transmission' })[
       model: vehicle.model,
       price: price + vehicleIndex * 25,
       condition: productIndex % 4 === 0 ? 'refurbished' as const : 'new' as const,
+      currency: 'USD', availability: 'in stock' as const, productType: 'Auto Parts & Accessories',
       images: buildPartImages(TRANSMISSION_IMAGE_GALLERY, productIndex + vehicleIndex),
     }))
   ),
@@ -101,10 +107,10 @@ async function seedParts(): Promise<void> {
     const operations = GENERATED_PARTS.map((item) => ({
       updateOne: {
         filter: {
-          part: item.part,
-          make: item.make,
-          model: item.model,
-          year: item.year,
+          $or: [
+            { part: item.part, trim: item.trim, make: item.make, model: item.model, year: item.year },
+            { part: `${item.make} ${item.model} ${item.trim}`, make: item.make, model: item.model, year: item.year },
+          ],
         },
         update: { $set: item },
         upsert: true,

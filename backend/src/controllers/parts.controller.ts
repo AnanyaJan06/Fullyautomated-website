@@ -3,10 +3,9 @@ import mongoose from 'mongoose';
 import { Part, IPart } from '../models/Part.model';
 import { ApiResponse } from '../utils/ApiResponse';
 
-type CreatePartBody = Pick<
-  IPart,
-  'description' | 'part' | 'partType' | 'year' | 'make' | 'model' | 'price' | 'condition' | 'images'
->;
+type CreatePartBody = Partial<Pick<IPart,
+  'catalogId' | 'title' | 'description' | 'part' | 'partType' | 'trim' | 'year' | 'make' | 'model' | 'currency' | 'availability' | 'productType' | 'price' | 'condition' | 'images'
+>>;
 
 export const createPart = async (
   req: Request<unknown, unknown, Partial<CreatePartBody>>,
@@ -21,13 +20,20 @@ export const createPart = async (
 
     // Pick allowed properties explicitly so client-supplied Mongo fields cannot
     // override generated identifiers or timestamps.
-    const partData: Partial<CreatePartBody> = {
+    const body = req.body as Record<string, unknown>;
+    const partData: CreatePartBody = {
+      catalogId: typeof body.catalogId === 'string' ? body.catalogId : typeof body.id === 'string' ? body.id : undefined,
+      title: typeof body.title === 'string' ? body.title : undefined,
       description: req.body.description,
       part: req.body.part,
       partType: req.body.partType,
       year: req.body.year,
       make: req.body.make,
       model: req.body.model,
+      trim: typeof body.trim === 'string' ? body.trim : undefined,
+      currency: typeof body.currency === 'string' ? body.currency : 'USD',
+      availability: body.availability === 'out of stock' || body.availability === 'backorder' ? body.availability : 'in stock',
+      productType: typeof body.productType === 'string' ? body.productType : typeof body.product_type === 'string' ? body.product_type : undefined,
       price: req.body.price,
       condition: req.body.condition,
       images: req.body.images,

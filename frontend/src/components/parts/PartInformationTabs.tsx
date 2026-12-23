@@ -108,7 +108,7 @@ export function PartInformationTabs({ part, category }: { part: DatabasePart; ca
               <>
                 <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-neutral-950">Specifications &amp; fitment</h2>
                 <dl className="mt-3 sm:mt-4 grid max-w-3xl grid-cols-1 gap-x-10 sm:grid-cols-2">
-                  {[['Part', part.part], ['Category', category], ['Condition', part.condition], ['Year', String(part.year)], ['Make', part.make], ['Model', part.model]].map(([label, value]) => (
+                  {[['Catalogue ID', part.catalogId || '—'], ['Title', part.title || part.part], ['Part', part.part], ['Category', category], ['Condition', part.condition], ['Availability', part.availability || 'in stock'], ['Year', String(part.year)], ['Make', part.make], ['Model', part.model], ['Trim', part.trim || '—'], ['Product type', part.productType || 'Auto Parts & Accessories'], ['Currency', part.currency || 'USD']].map(([label, value]) => (
                     <div key={label} className="flex justify-between gap-4 border-b border-neutral-100 py-3 text-xs sm:text-sm"><dt className="shrink-0 text-neutral-500">{label}</dt><dd className="break-words text-right font-semibold capitalize text-neutral-900">{value}</dd></div>
                   ))}
                 </dl>
